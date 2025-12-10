@@ -16,6 +16,22 @@ target_include_directories(double_integrator_example PRIVATE
 )
 ############################################################
 
+############################################################
+# Double integrator LTI state feedback benchmark example
+# ------------------------------------------------------
+add_executable(double_integrator_lti_example
+    double_integrator/double_integrator_lti.cpp
+)
+
+target_link_libraries(double_integrator_lti_example
+    impact-cpp
+)
+
+target_include_directories(double_integrator_lti_example PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+)
+############################################################
+
 
 ############################################################
 # Bicycle example

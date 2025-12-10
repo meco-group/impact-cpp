@@ -10,11 +10,13 @@ option(ENABLE_RT "Enable realtime mode" OFF)
 add_library(impact-cpp
     src/simulator.cpp
     src/impact_mpc.cpp
+    src/lti_statefeedback.cpp
     src/realtime_loop.cpp
     src/shared_vector.cpp
     src/utils.cpp
     src/logging_utils.cpp
     src/mpc_logger.cpp
+    src/ctrl_logger.cpp
 )
 
 SET(CMAKE_PREFIX_PATH "/casadi/cmake" ${CMAKE_PREFIX_PATH})
