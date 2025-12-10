@@ -29,7 +29,6 @@ LTIStateFeedback::LTIStateFeedback(
     x_.assign(nx_, 0.0);
     u_.assign(nu_, 0.0);
 
-    cout << "nx: " << nx_ << ", nu: " << nu_ << endl;
     logger_.enable(enable_logging);
     logger_.init("LTI", nx_, nu_, this->dt());
 }
@@ -47,7 +46,6 @@ void LTIStateFeedback::run_ctrl_thread(bool rt_enable)
     bool rt_loop_running = rt_loop_.start(
         [this](int i, double dt)
         {
-            cout << x_.size() << endl;
             read_state();
             control_law();
             apply_control();
@@ -63,8 +61,6 @@ void LTIStateFeedback::run_ctrl_thread(bool rt_enable)
 void LTIStateFeedback::read_state()
 {
 
-    cout << state_sv_.size() << endl;
-    cout << x_.size() << endl;
     state_sv_.read_into(x_);
 }
 
