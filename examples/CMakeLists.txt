@@ -1,0 +1,34 @@
+cmake_minimum_required(VERSION 3.10)
+
+############################################################
+# Double integrator example
+# -------------------------
+add_executable(double_integrator_example
+    double_integrator/double_integrator.cpp
+)
+
+target_link_libraries(double_integrator_example
+    impact-cpp
+)
+
+target_include_directories(double_integrator_example PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+)
+############################################################
+
+
+############################################################
+# Bicycle example
+# ---------------
+add_executable(bicycle_example
+    bicycle/bicycle.cpp
+)
+
+target_link_libraries(bicycle_example
+    impact-cpp
+)
+
+target_include_directories(bicycle_example PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+)
+############################################################

@@ -33,7 +33,7 @@ ImpactMPC::ImpactMPC(
     allocate_opt_vars();
 
     logger_.enable(enable_logging);
-    logger_.init("impact_mpc_log", nx_row_, nu_row_, nx_opt_, nu_opt_, this->dt());
+    logger_.init(impact_lib_name, nx_row_, nu_row_, nx_opt_, nu_opt_, this->dt());
 }
 
 ImpactMPC::~ImpactMPC()

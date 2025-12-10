@@ -18,7 +18,7 @@ void MPCLogger::init(const std::string &base_name, int nx_current, int nu_curren
     nx_opt_ = nx_opt;
     nu_opt_ = nu_opt;
 
-    fs::path log_dir = fs::current_path().parent_path() / "log";
+    fs::path log_dir = fs::current_path() / "log";
     if (!fs::exists(log_dir))
     {
         fs::create_directories(log_dir);

@@ -1,0 +1,69 @@
+#include <iostream>
+#include <atomic>
+#include <signal.h>
+#include <casadi/casadi.hpp>
+
+#include "simulator.hpp"
+#include "impact_mpc.hpp"
+#include "shared_vector.hpp"
+#include "utils.hpp"
+
+using namespace std;
+
+#define NS_PER_SEC 1e9
+#define ENABLE_LOGGING true
+
+SimulationModel simulation_model()
+{
+    using namespace casadi;
+    int nx = 2;
+    int nu = 1;
+    MX x = MX::sym("x", nx);
+    MX u = MX::sym("u", nu);
+
+    MX rhs = vertcat(x(1), u); // introduce some plant-model mismatch
+
+    Function f = Function("f", {x, u}, {rhs});
+
+    return {f, nx, nu};
+}
+
+int main()
+{
+
+    bool rt_enable =
+#ifdef ENABLE_RT
+        true;
+#else
+        false;
+#endif
+
+    signal(SIGINT, handle_sigint);
+
+    SharedVector state{0., 0.};
+    SharedVector control_input{0.};
+
+    Simulator simulator(simulation_model(), state, control_input);
+    vector<double> x0 = {1.0, 0.0};
+    simulator.set_x0(x0);
+
+    ImpactMPC controller("double_integrator", state, control_input, 0.1 * NS_PER_SEC, ENABLE_LOGGING);
+
+    simulator.run_sim_thread(rt_enable);
+    controller.run_ctrl_thread(rt_enable);
+
+    // while (!g_stop)  // run until Ctrl-C
+    // {
+    //     usleep(100000);
+    //     // cout << "gstop: " << g_stop << endl;
+    // }
+
+    usleep(10000000); // run for 10 seconds
+
+    simulator.stop();
+    controller.stop();
+
+    cout << "sim and ctrl stopped. Program finished." << endl;
+
+    return 0;
+}

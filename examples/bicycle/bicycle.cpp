@@ -1,0 +1,77 @@
+#include <iostream>
+#include <atomic>
+#include <signal.h>
+#include <casadi/casadi.hpp>
+
+#include "simulator.hpp"
+#include "impact_mpc.hpp"
+#include "shared_vector.hpp"
+#include "utils.hpp"
+
+using namespace std;
+
+#define NS_PER_SEC 1e9
+#define ENABLE_LOGGING true
+
+SimulationModel simulation_model()
+{
+    using namespace casadi;
+    int nx = 5;
+    int nu = 2;
+    MX x = MX::sym("x", nx);
+    MX u = MX::sym("u", nu);
+
+    double L = 3.0;
+
+    MX rhs = vertcat(x(3) * cos(x(2)),     // pxdot
+                     x(3) * sin(x(2)),     // pydot
+                     x(3) / L * tan(x(4)), // psidot
+                     u(0),                 // vdot
+                     u(1));                // deltadot
+
+    Function f = Function("f", {x, u}, {rhs});
+
+    return {f, nx, nu};
+}
+
+int main()
+{
+
+    bool rt_enable =
+#ifdef ENABLE_RT
+        true;
+#else
+        false;
+#endif
+
+    signal(SIGINT, handle_sigint);
+
+    SharedVector state{0., 0., 0., 0., 0.};
+    SharedVector control_input{0., 0.};
+
+    Simulator simulator(simulation_model(), state, control_input);
+
+    vector<double> x0 = {0.0, 0.1, 0.0, 0.0, 0.0};
+    simulator.set_x0(x0);
+
+    ImpactMPC controller("bicycle", state, control_input, 0.1 * NS_PER_SEC, ENABLE_LOGGING);
+
+    simulator.run_sim_thread(rt_enable);
+    controller.run_ctrl_thread(rt_enable);
+
+    // while (!g_stop)  // run until Ctrl-C
+    // {
+    //     usleep(100000);
+    //     // cout << "gstop: " << g_stop << endl;
+    // }
+
+    usleep(10000000); // run for 10 seconds
+    // usleep(1000000); // run for 1 seconds
+
+    simulator.stop();
+    controller.stop();
+
+    cout << "sim and ctrl stopped. Program finished." << endl;
+
+    return 0;
+}

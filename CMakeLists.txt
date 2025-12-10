@@ -1,8 +1,13 @@
 cmake_minimum_required(VERSION 3.10)
+project(impact_cpp)
+set(CMAKE_C_STANDARD 99)
+set(CMAKE_CXX_STANDARD 17)
+
+# BUILDING THE IMPAC++T LIBRARY
 
 option(ENABLE_RT "Enable realtime mode" OFF)
 
-add_library(simple_mpc_cl_sim
+add_library(impact-cpp
     src/simulator.cpp
     src/impact_mpc.cpp
     src/realtime_loop.cpp
@@ -19,41 +24,33 @@ set(CASADI_INCLUDE_DIR /usr/local/include)
 set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)
 
 # Include headers
-target_include_directories(simple_mpc_cl_sim PRIVATE
+target_include_directories(impact-cpp PRIVATE
     ${CASADI_INCLUDE_DIR}
-    ${CMAKE_SOURCE_DIR}/simple_mpc_cl_sim/include
-    ${CMAKE_SOURCE_DIR}/simple_mpc_impact/double_integrator_build_dir
+    ${CMAKE_SOURCE_DIR}/include
 )
 
 if(ENABLE_RT)
-    message(STATUS "Realtime mode enabled for simple_mpc_cl_sim")
-    target_compile_definitions(simple_mpc_cl_sim PRIVATE ENABLE_RT=1)
+    message(STATUS "Realtime mode enabled for impact-cpp")
+    target_compile_definitions(impact-cpp PRIVATE ENABLE_RT=1)
 endif()
 
 
 # Link the generated MPC shared library
-target_link_libraries(simple_mpc_cl_sim
+target_link_libraries(impact-cpp
     ${CASADI_LIBRARY}                     # CasADi
 )
 
-set_target_properties(simple_mpc_cl_sim PROPERTIES
-    BUILD_RPATH ${CMAKE_SOURCE_DIR}/simple_mpc_impact/simple_mpc_build_dir
-)
+# BUILDING TEST FILES
+option(BUILD_TESTS "Enable building tests" OFF)
+
+if(BUILD_TESTS)
+    add_subdirectory(test)
+endif()
 
 
-# TEST FILES
-add_executable(loading_impact_test
-    test/loading_impact_test.cpp
-)
+# BUILDING THE EXAMPLES
+option(BUILD_EXAMPLES "Enable building examples" OFF)
 
-target_include_directories(loading_impact_test PRIVATE
-    ${CMAKE_SOURCE_DIR}/simple_mpc_cl_sim/include
-)
-
-# target_link_libraries(loading_impact_test
-#     double_integrator
-# )
-
-# set_target_properties(loading_impact_test PROPERTIES
-#     BUILD_RPATH ${CMAKE_SOURCE_DIR}/simple_mpc_impact/double_integrator_build_dir
-# )
+if(BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif() 
