@@ -1,0 +1,33 @@
+#pragma once
+#include <pthread.h>
+#include <atomic>
+#include <functional>
+#include <ctime>
+#include <iostream>
+
+class RealtimeLoop
+{
+public:
+    using LoopFunc = std::function<void(int iteration, double dt)>;
+
+    RealtimeLoop();
+    explicit RealtimeLoop(long cycle_ns);
+    ~RealtimeLoop();
+
+    bool start(LoopFunc loop_func, int priority = 80, bool rt_enable = false);
+    void stop();
+    double cycle_sec() const;
+
+private:
+    pthread_t thread_;
+    bool thread_created_;
+    long cycle_ns_;
+    std::atomic<bool> running_;
+    LoopFunc loop_func_;
+
+    static void *thread_trampoline(void *arg);
+    void *loop();
+
+    static void add_timespec(struct timespec *ts, long add_ns);
+    static double timespec_to_sec(const struct timespec &t);
+};

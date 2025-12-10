@@ -1,0 +1,95 @@
+#include <iostream>
+#include <csignal>
+#include <casadi/casadi.hpp>
+
+#include "simulator.hpp"
+#include "realtime_loop.hpp"
+#include "shared_vector.hpp"
+
+using namespace casadi;
+using namespace std;
+
+Function init_rk4(const Function &f, const double &dt, const int &nx, const int &nu)
+{
+
+    MX x = MX::sym("x", nx);
+    MX u = MX::sym("u", nu);
+
+    MX k1 = dt * f(std::vector<MX>{x, u})[0];
+    MX k2 = dt * f(std::vector<MX>{x + k1 / 2, u})[0];
+    MX k3 = dt * f(std::vector<MX>{x + k2 / 2, u})[0];
+    MX k4 = dt * f(std::vector<MX>{x + k3, u})[0];
+
+    MX xnext = x + (k1 + 2 * k2 + 2 * k3 + k4) / 6.;
+
+    Function rk4("rk4", {x, u}, {xnext});
+    return rk4;
+};
+
+Simulator::Simulator(const SimulationModel &model, SharedVector &state_sv, SharedVector &control_sv)
+    : rt_loop_(CYCLE_NS_SIM), state_sv_(state_sv), control_sv_(control_sv)
+{
+    init_discrete_system_dynamics(model);
+    x_.assign(model.nx, 0.0);
+    u_.assign(model.nu, 0.0);
+    xnext_.assign(model.nx, 0.0);
+
+    F_arg_numeric_ = {&x_[0], &u_[0]};
+    F_res_numeric_ = {&xnext_[0]};
+}
+
+void Simulator::set_x0(std::vector<double> &x0)
+{
+    copy(x0.begin(), x0.end(), x_.begin());
+}
+
+std::vector<double> &Simulator::get_state_ref() { return x_; }
+
+std::vector<double> &Simulator::get_control_ref() { return u_; }
+
+std::vector<double> Simulator::x() { return x_; }
+
+std::vector<double> Simulator::u() { return u_; }
+
+void Simulator::init_discrete_system_dynamics(const SimulationModel &model)
+{
+
+    double dt = static_cast<double>(CYCLE_NS_SIM) / NSEC_PER_SEC;
+    F = init_rk4(model.f, dt, model.nx, model.nu);
+};
+
+void Simulator::run_sim_thread(bool rt_enable)
+{
+    cout << "SIM - Start simulation thread." << endl;
+
+    bool rt_loop_running = rt_loop_.start(
+        [this](int i, double dt)
+        {
+            read_control();
+            simulate_dynamics();
+            state_sv_.write(x_);
+        },
+        80, rt_enable);
+
+    if (!rt_loop_running)
+    {
+        cerr << "SIM - Failed to start realtime loop! Do you need root privileges?" << endl;
+    }
+}
+
+void Simulator::read_control()
+{
+    control_sv_.read_into(u_);
+}
+
+void Simulator::simulate_dynamics()
+{
+    F(F_arg_numeric_, F_res_numeric_);
+    copy(xnext_.begin(), xnext_.end(), x_.begin());
+};
+
+void Simulator::stop()
+{
+    cout << "SIM - User called stop: shutting down." << endl;
+    rt_loop_.stop();
+}
