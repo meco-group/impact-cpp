@@ -5,6 +5,7 @@
 #include <string>
 #include <casadi/casadi.hpp>
 
+#include "controller.hpp"
 #include "realtime_loop.hpp"
 #include "utils.hpp"
 #include "logging_utils.hpp"
@@ -17,10 +18,8 @@ LTIStateFeedback::LTIStateFeedback(
     SharedVector &control_sv,
     double sampling_time_ns,
     bool enable_logging)
-    : K_(K),
-      state_sv_(state_sv),
-      control_sv_(control_sv),
-      rt_loop_(sampling_time_ns),
+    : Controller(state_sv, control_sv, sampling_time_ns),
+      K_(K),
       enable_logging_(enable_logging)
 {
     nx_ = state_sv_.size();
@@ -33,47 +32,18 @@ LTIStateFeedback::LTIStateFeedback(
     logger_.init("LTI", nx_, nu_, this->dt());
 }
 
-LTIStateFeedback::~LTIStateFeedback() {}
-
-const std::vector<double> LTIStateFeedback::x() const { return x_; }
-const std::vector<double> LTIStateFeedback::u() const { return u_; }
-const double LTIStateFeedback::dt() const { return rt_loop_.cycle_sec(); };
-
-void LTIStateFeedback::run_ctrl_thread(bool rt_enable)
-{
-    cout << "CTRL - Start control thread." << endl;
-
-    bool rt_loop_running = rt_loop_.start(
-        [this](int i, double dt)
-        {
-            read_state();
-            control_law();
-            apply_control();
-            logger_.append_row(i, x_, u_);
-        },
-        80, rt_enable);
-    if (!rt_loop_running)
-    {
-        cerr << "CTRL - Failed to start realtime loop! Do you need root privileges?" << endl;
-    }
-}
-
 void LTIStateFeedback::read_state()
 {
-
     state_sv_.read_into(x_);
 }
 
-void LTIStateFeedback::control_law()
+void LTIStateFeedback::compute_control()
 {
-    // u = - K * x
     for (int i = 0; i < nu_; ++i)
     {
         double sum = 0.0;
         for (int j = 0; j < nx_; ++j)
-        {
             sum -= K_[i * nx_ + j] * x_[j];
-        }
         u_[i] = sum;
     }
 }
@@ -83,8 +53,8 @@ void LTIStateFeedback::apply_control()
     control_sv_.write(u_);
 }
 
-void LTIStateFeedback::stop()
+void LTIStateFeedback::log(int i)
 {
-    cout << "CTRL - User called stop: shutting down." << endl;
-    rt_loop_.stop();
+    if (enable_logging_)
+        logger_.append_row(i, x_, u_);
 }

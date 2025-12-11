@@ -1,14 +1,11 @@
 #ifndef LTI_STATEFEEDBACK_HPP
 #define LTI_STATEFEEDBACK_HPP
 
-#include <vector>
-#include <casadi/casadi.hpp>
-
-#include "realtime_loop.hpp"
-#include "shared_vector.hpp"
+#include "controller.hpp"
 #include "ctrl_logger.hpp"
+#include "shared_vector.hpp"
 
-class LTIStateFeedback
+class LTIStateFeedback : public Controller
 {
 public:
     LTIStateFeedback(
@@ -17,30 +14,21 @@ public:
         SharedVector &control_sv,
         double sampling_time_ns,
         bool enable_logging = false);
-    ~LTIStateFeedback();
-    const std::vector<double> x() const;
-    const std::vector<double> u() const;
-    const double dt() const;
 
-    void run_ctrl_thread(bool rt_enable = false);
-    void stop();
+    ~LTIStateFeedback() {};
 
 private:
-    SharedVector &state_sv_;
-    SharedVector &control_sv_;
-
-    std::vector<double> K_; // flattened row-major (nu x nx)
-    std::vector<double> x_;
-    std::vector<double> u_;
+    std::vector<double> K_;
     int nx_, nu_;
 
-    RealtimeLoop rt_loop_;
     bool enable_logging_;
     CtrlLogger logger_;
 
-    void read_state();
-    void control_law();
-    void apply_control();
+    // Override virtual functions
+    void read_state() override;
+    void compute_control() override; // replaces control_law()
+    void apply_control() override;
+    void log(int i) override;
 };
 
 #endif // LTI_STATEFEEDBACK_HPP
