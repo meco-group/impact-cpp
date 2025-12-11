@@ -31,14 +31,14 @@ Without FIFO scheduling setting in pthread (not using realtime functionality). T
 ```bash
 mkdir build
 cd build
-cmake .. -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake ..
 make -j
 ```
 With FIFO scheduling enabled:
 ```bash
 mkdir build
 cd build 
-cmake .. -DENABLE_RT=ON -DCMAKE_INSTALL_PREFIX=/usr/local
+cmake .. -DENABLE_RT=ON
 make -j
 ```
 Run executable as root, or increase permissions for user.
@@ -87,6 +87,7 @@ cmake_minimum_required(VERSION 3.10)
 project(MyProject)
 
 # Find the installed ImpaC++t package
+set(ImpactCpp_DIR "/usr/local/lib/cmake/impact_cpp")
 find_package(ImpactCpp REQUIRED)
 
 # Add your executable

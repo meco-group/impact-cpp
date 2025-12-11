@@ -81,12 +81,12 @@ include(CMakePackageConfigHelpers)
 
 configure_package_config_file(
     ${CMAKE_SOURCE_DIR}/cmake/impact-cpp-config.cmake.in
-    ${CMAKE_BINARY_DIR}/impact-cpp-config.cmake
+    ${CMAKE_BINARY_DIR}/impact_cpp-config.cmake
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
 )
 
 install(FILES
-    ${CMAKE_BINARY_DIR}/impact-cpp-config.cmake
+    ${CMAKE_BINARY_DIR}/impact_cpp-config.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
 )
 
