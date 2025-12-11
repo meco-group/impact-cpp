@@ -1,0 +1,35 @@
+if(NOT DEFINED CMAKE_INSTALL_PREFIX)
+  set(CMAKE_INSTALL_PREFIX "/usr/local")
+endif()
+
+message(STATUS "Uninstalling impact_cpp from ${CMAKE_INSTALL_PREFIX}")
+
+# remove installed library
+file(GLOB installed_libs
+    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/libimpact_cpp*"
+)
+foreach(lib ${installed_libs})
+    message(STATUS "Removing ${lib}")
+    file(REMOVE "${lib}")
+endforeach()
+
+# remove installed headers
+file(GLOB_RECURSE installed_headers
+    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}/impact_cpp/*"
+)
+foreach(header ${installed_headers})
+    message(STATUS "Removing ${header}")
+    file(REMOVE "${header}")
+endforeach()
+
+# remove cmake package files
+file(GLOB package_files
+    "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp/*"
+)
+foreach(pkg ${package_files})
+    message(STATUS "Removing ${pkg}")
+    file(REMOVE "${pkg}")
+endforeach()
+
+# remove cmake directory if empty
+file(REMOVE_RECURSE "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp")

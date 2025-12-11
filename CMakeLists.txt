@@ -1,13 +1,16 @@
 cmake_minimum_required(VERSION 3.10)
-project(impact_cpp)
+project(impact_cpp VERSION 1.0 LANGUAGES C CXX)
+
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)
 
-# BUILDING THE IMPAC++T LIBRARY
+# --------------------------------
+# BUILDING THE IMPACT_CPP LIBRARY
+# --------------------------------
 
 option(ENABLE_RT "Enable realtime mode" OFF)
 
-add_library(impact-cpp
+add_library(impact_cpp
     src/simulator.cpp
     src/controller.cpp
     src/impact_mpc.cpp
@@ -21,40 +24,101 @@ add_library(impact-cpp
     src/ctrl_logger.cpp
 )
 
-SET(CMAKE_PREFIX_PATH "/casadi/cmake" ${CMAKE_PREFIX_PATH})
-
-# find_package(casadi REQUIRED)
+# -----------------------------
+# CASADI
+# -----------------------------
 set(CASADI_INCLUDE_DIR /usr/local/include)
-set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)
+set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)  # Specific path to CasADi library
+# find_package(CasADi REQUIRED)
+# target_link_libraries(impact_cpp PUBLIC CasADi::casadi)
 
-# Include headers
-target_include_directories(impact-cpp PRIVATE
-    ${CASADI_INCLUDE_DIR}
-    ${CMAKE_SOURCE_DIR}/include
+
+
+target_include_directories(impact_cpp
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>   # in-tree build
+        $<INSTALL_INTERFACE:include>                             # after install
+    PRIVATE
+        ${CASADI_INCLUDE_DIR}
 )
 
+target_link_libraries(impact_cpp
+    PUBLIC
+        ${CASADI_LIBRARY}
+)
+
+# Enable realtime mode if requested
 if(ENABLE_RT)
-    message(STATUS "Realtime mode enabled for impact-cpp")
-    target_compile_definitions(impact-cpp PRIVATE ENABLE_RT=1)
+    message(STATUS "Realtime mode enabled for impact_cpp")
+    target_compile_definitions(impact_cpp PRIVATE ENABLE_RT=1)
 endif()
 
+# -----------------------------------
+# INSTALL LIBRARY + HEADERS + EXPORT
+# -----------------------------------
+include(GNUInstallDirs)
 
-# Link the generated MPC shared library
-target_link_libraries(impact-cpp
-    ${CASADI_LIBRARY}                     # CasADi
+install(TARGETS impact_cpp
+    EXPORT impact_cpp-targets
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
-# BUILDING TEST FILES
+install(DIRECTORY include/
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+)
+
+install(EXPORT impact_cpp-targets
+    FILE impact_cpp-targets.cmake
+    NAMESPACE ImpactCpp::     # namespace for imported target
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
+)
+
+# -----------------------------
+# PACKAGE CONFIGURATION
+# -----------------------------
+include(CMakePackageConfigHelpers)
+
+configure_package_config_file(
+    ${CMAKE_SOURCE_DIR}/cmake/impact-cpp-config.cmake.in
+    ${CMAKE_BINARY_DIR}/impact-cpp-config.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
+)
+
+install(FILES
+    ${CMAKE_BINARY_DIR}/impact-cpp-config.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
+)
+
+# -----------------------------
+# BUILD TESTS
+# -----------------------------
 option(BUILD_TESTS "Enable building tests" OFF)
 
 if(BUILD_TESTS)
     add_subdirectory(test)
 endif()
 
-
-# BUILDING THE EXAMPLES
+# -----------------------------
+# BUILD EXAMPLES
+# -----------------------------
 option(BUILD_EXAMPLES "Enable building examples" OFF)
 
 if(BUILD_EXAMPLES)
     add_subdirectory(examples)
-endif() 
+endif()
+
+
+# -----------------------------
+# UNINSTALL TARGET
+# -----------------------------
+configure_file(
+    "${CMAKE_SOURCE_DIR}/cmake/cmake_uninstall.cmake.in"
+    "${CMAKE_BINARY_DIR}/cmake_uninstall.cmake"
+    IMMEDIATE @ONLY
+)
+
+add_custom_target(uninstall
+    COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake_uninstall.cmake
+    COMMENT "Uninstalling impact_cpp"
+)

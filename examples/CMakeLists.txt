@@ -8,7 +8,7 @@ add_executable(double_integrator_example
 )
 
 target_link_libraries(double_integrator_example
-    impact-cpp
+    impact_cpp
 )
 
 target_include_directories(double_integrator_example PRIVATE
@@ -24,7 +24,7 @@ add_executable(double_integrator_lti_example
 )
 
 target_link_libraries(double_integrator_lti_example
-    impact-cpp
+    impact_cpp
 )
 
 target_include_directories(double_integrator_lti_example PRIVATE
@@ -40,7 +40,7 @@ add_executable(double_integrator_open_loop_example
 )
 
 target_link_libraries(double_integrator_open_loop_example
-    impact-cpp
+    impact_cpp
 )
 
 target_include_directories(double_integrator_open_loop_example PRIVATE
@@ -57,7 +57,7 @@ add_executable(bicycle_example
 )
 
 target_link_libraries(bicycle_example
-    impact-cpp
+    impact_cpp
 )
 
 target_include_directories(bicycle_example PRIVATE
