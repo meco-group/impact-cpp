@@ -11,11 +11,12 @@ set(CMAKE_CXX_STANDARD 17)
 option(ENABLE_RT "Enable realtime mode" OFF)
 
 add_library(impact_cpp
-    src/simulator.cpp
     src/controller.cpp
     src/impact_mpc.cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp
+    src/simulator.cpp
+    src/io_base.cpp
     src/realtime_loop.cpp
     src/shared_vector.cpp
     src/utils.cpp
@@ -36,7 +37,7 @@ set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)  # Specific path to CasADi libra
 
 target_include_directories(impact_cpp
     PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>   # in-tree build
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/impact_cpp>   # in-tree build
         $<INSTALL_INTERFACE:include>                             # after install
     PRIVATE
         ${CASADI_INCLUDE_DIR}

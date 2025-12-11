@@ -25,8 +25,6 @@ class Simulator
 {
 public:
     Simulator(const SimulationModel &model, SharedVector &state_sv, SharedVector &control_sv);
-    std::vector<double> &get_state_ref();
-    std::vector<double> &get_control_ref();
     void set_x0(std::vector<double> &x0);
     std::vector<double> x();
     std::vector<double> u();

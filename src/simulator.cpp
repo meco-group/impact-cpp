@@ -43,10 +43,6 @@ void Simulator::set_x0(std::vector<double> &x0)
     copy(x0.begin(), x0.end(), x_.begin());
 }
 
-std::vector<double> &Simulator::get_state_ref() { return x_; }
-
-std::vector<double> &Simulator::get_control_ref() { return u_; }
-
 std::vector<double> Simulator::x() { return x_; }
 
 std::vector<double> Simulator::u() { return u_; }
