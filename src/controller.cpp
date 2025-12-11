@@ -14,6 +14,7 @@ Controller::~Controller() {}
 
 void Controller::run_ctrl_thread(bool rt_enable)
 {
+    std::cout << "CTRL - Start control thread." << std::endl;
     bool ok = rt_loop_.start(
         [this](int i, double dt)
         {
@@ -26,12 +27,12 @@ void Controller::run_ctrl_thread(bool rt_enable)
         rt_enable);
 
     if (!ok)
-        std::cerr << "CTRL - Failed to start realtime loop!\n";
+        std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;
 }
 
 void Controller::stop()
 {
-    std::cout << "CTRL - User called stop: shutting down.\n";
+    std::cout << "CTRL - User called stop: shutting down." << std::endl;
     rt_loop_.stop();
 }
 

@@ -12,6 +12,7 @@ add_library(impact-cpp
     src/controller.cpp
     src/impact_mpc.cpp
     src/lti_statefeedback.cpp
+    src/open_loop_controller.cpp
     src/realtime_loop.cpp
     src/shared_vector.cpp
     src/utils.cpp
