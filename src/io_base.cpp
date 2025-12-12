@@ -2,6 +2,9 @@
 
 #include <iostream>
 
+#include "shared_vector.hpp"
+#include "realtime_loop.hpp"
+
 void IOBase::run_IO_thread(bool rt_enable)
 {
     std::cout << "IO - Starting IO thread." << std::endl;
@@ -9,6 +12,7 @@ void IOBase::run_IO_thread(bool rt_enable)
     bool ok = rt_loop_.start(
         [this](int, double)
         {
+            IO_prep();
             read_control();
             write_control();
             read_state();
@@ -22,6 +26,7 @@ void IOBase::run_IO_thread(bool rt_enable)
 
 void IOBase::stop()
 {
+    finish();
     std::cout << "IO - Stopping IO thread." << std::endl;
     rt_loop_.stop();
 }

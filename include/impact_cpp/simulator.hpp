@@ -12,12 +12,14 @@
 #define NSEC_PER_SEC 1000000000
 #endif
 
-casadi::Function init_rk4(casadi::Function &f, double &dt, int &nx, int &nu);
+casadi::Function init_rk4(const casadi::Function &f, const double &dt, const int &nx, const int &nu);
 
 struct SimulationModel
 {
-    casadi::Function f;
+    casadi::Function f; // system dynamics
+    casadi::Function h; // measurement equation
     int nx;
+    int ny;
     int nu;
 };
 

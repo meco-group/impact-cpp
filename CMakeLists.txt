@@ -15,6 +15,7 @@ add_library(impact_cpp
     src/impact_mpc.cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp
+    src/state_estimator.cpp
     src/simulator.cpp
     src/io_base.cpp
     src/realtime_loop.cpp
