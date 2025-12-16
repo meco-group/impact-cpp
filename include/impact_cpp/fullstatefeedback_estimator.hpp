@@ -1,5 +1,8 @@
-#ifndef PASSTHROUGH_ESTIMATOR_HPP
-#define PASSTHROUGH_ESTIMATOR_HPP
+#ifndef FULLSTATEFEEDBACK_ESTIMATOR_HPP
+#define FULLSTATEFEEDBACK_ESTIMATOR_HPP
+
+#include <iostream>
+#include <vector>
 
 #include "estimator_base.hpp"
 
@@ -8,10 +11,10 @@
  *
  * x̂ = y
  */
-class PassthroughEstimator : public EstimatorBase
+class FullStateFeedbackEstimator : public EstimatorBase
 {
 public:
-    PassthroughEstimator(size_t nx)
+    FullStateFeedbackEstimator(size_t nx)
     {
         xhat_.assign(nx, 0.0);
     }
@@ -29,4 +32,4 @@ protected:
     void correct(const std::vector<double> &) override {}
 };
 
-#endif
+#endif // FULLSTATEFEEDBACK_ESTIMATOR_HPP

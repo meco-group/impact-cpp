@@ -6,7 +6,7 @@
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
 #include "open_loop_controller.hpp"
-#include "passthrough_estimator.hpp"
+#include "fullstatefeedback_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -76,7 +76,7 @@ int main()
 
     double dt = 0.1;
 
-    PassthroughEstimator state_estimator(model.nx);
+    FullStateFeedbackEstimator state_estimator(model.nx);
 
     std::vector<double> u_sequence = make_u_sequence(dt, 2.0, 1.0, 5); // 5 repeats of 2s square wave
     OpenLoopController controller(

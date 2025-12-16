@@ -5,7 +5,7 @@
 
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
-#include "passthrough_estimator.hpp"
+#include "fullstatefeedback_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -60,7 +60,7 @@ int main()
 
     double dt = 0.1;
 
-    PassthroughEstimator state_estimator(model.nx);
+    FullStateFeedbackEstimator state_estimator(model.nx);
 
     ImpactMPC controller(
         "bicycle",

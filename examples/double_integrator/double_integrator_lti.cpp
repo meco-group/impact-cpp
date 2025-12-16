@@ -6,7 +6,7 @@
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
 #include "lti_statefeedback.hpp"
-#include "passthrough_estimator.hpp"
+#include "fullstatefeedback_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -55,7 +55,7 @@ int main()
 
     // ImpactMPC controller("double_integrator", state, control_input, 0.1 * NS_PER_SEC, ENABLE_LOGGING);
 
-    PassthroughEstimator state_estimator(model.nx);
+    FullStateFeedbackEstimator state_estimator(model.nx);
 
     std::vector<double> K{1, 1};
     LTIStateFeedback controller(
