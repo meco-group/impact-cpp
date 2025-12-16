@@ -6,6 +6,7 @@
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
 #include "open_loop_controller.hpp"
+#include "passthrough_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -17,16 +18,18 @@ using namespace std;
 SimulationModel simulation_model()
 {
     using namespace casadi;
-    int nx = 2;
-    int nu = 1;
+    size_t nx = 2;
+    size_t ny = 2;
+    size_t nu = 1;
     MX x = MX::sym("x", nx);
     MX u = MX::sym("u", nu);
 
     MX rhs = vertcat(x(1), u); // introduce some plant-model mismatch
 
     Function f = Function("f", {x, u}, {rhs});
+    Function h = Function("h", {x}, {x});
 
-    return {f, nx, nu};
+    return {f, h, nx, ny, nu};
 }
 
 std::vector<double> make_u_sequence(double dt, double T, double amplitude, int repeats)
@@ -58,10 +61,12 @@ int main()
 
     signal(SIGINT, handle_sigint);
 
-    SharedVector state{0., 0.};
+    SharedVector measurement{0., 0.};
     SharedVector control_input{0.};
 
-    Simulator simulator(simulation_model(), state, control_input);
+    SimulationModel model = simulation_model();
+
+    Simulator simulator(model, measurement, control_input);
     vector<double> x0 = {1.0, 0.0};
     simulator.set_x0(x0);
 
@@ -71,11 +76,15 @@ int main()
 
     double dt = 0.1;
 
+    PassthroughEstimator state_estimator(model.nx);
+
     std::vector<double> u_sequence = make_u_sequence(dt, 2.0, 1.0, 5); // 5 repeats of 2s square wave
     OpenLoopController controller(
         u_sequence,
-        state,
+        measurement,
         control_input,
+        state_estimator,
+        model.nx,
         dt * NS_PER_SEC,
         ENABLE_LOGGING);
 

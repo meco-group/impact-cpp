@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.10)
 # Double integrator example
 # -------------------------
 add_executable(double_integrator_example
-    double_integrator/double_integrator.cpp
+    double_integrator/double_integrator_impact.cpp
 )
 
 target_link_libraries(double_integrator_example
@@ -48,12 +48,28 @@ target_include_directories(double_integrator_open_loop_example PRIVATE
 )
 ############################################################
 
+############################################################
+# Double integrator state estimator example
+# ------------------------------------------------------
+add_executable(double_integrator_state_estimation_example
+    double_integrator/double_integrator_state_estimation.cpp
+)
+
+target_link_libraries(double_integrator_state_estimation_example
+    impact_cpp
+)
+
+target_include_directories(double_integrator_state_estimation_example PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+)
+############################################################
+
 
 ############################################################
 # Bicycle example
 # ---------------
 add_executable(bicycle_example
-    bicycle/bicycle.cpp
+    bicycle/bicycle_impact.cpp
 )
 
 target_link_libraries(bicycle_example

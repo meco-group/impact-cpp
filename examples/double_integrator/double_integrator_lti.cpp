@@ -6,6 +6,7 @@
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
 #include "lti_statefeedback.hpp"
+#include "passthrough_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -17,16 +18,18 @@ using namespace std;
 SimulationModel simulation_model()
 {
     using namespace casadi;
-    int nx = 2;
-    int nu = 1;
+    size_t nx = 2;
+    size_t ny = 2;
+    size_t nu = 1;
     MX x = MX::sym("x", nx);
     MX u = MX::sym("u", nu);
 
     MX rhs = vertcat(x(1), u); // introduce some plant-model mismatch
 
     Function f = Function("f", {x, u}, {rhs});
+    Function h = Function("h", {x}, {x});
 
-    return {f, nx, nu};
+    return {f, h, nx, ny, nu};
 }
 
 int main()
@@ -41,20 +44,26 @@ int main()
 
     signal(SIGINT, handle_sigint);
 
-    SharedVector state{0., 0.};
+    SharedVector measurement{0., 0.};
     SharedVector control_input{0.};
 
-    Simulator simulator(simulation_model(), state, control_input);
+    SimulationModel model = simulation_model();
+
+    Simulator simulator(model, measurement, control_input);
     vector<double> x0 = {1.0, 0.0};
     simulator.set_x0(x0);
 
     // ImpactMPC controller("double_integrator", state, control_input, 0.1 * NS_PER_SEC, ENABLE_LOGGING);
 
+    PassthroughEstimator state_estimator(model.nx);
+
     std::vector<double> K{1, 1};
     LTIStateFeedback controller(
         K, // K matrix
-        state,
+        measurement,
         control_input,
+        state_estimator,
+        model.nx,
         0.1 * NS_PER_SEC,
         ENABLE_LOGGING);
 

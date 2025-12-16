@@ -8,12 +8,20 @@
 
 namespace fs = std::filesystem;
 
-void MPCLogger::init(const std::string &base_name, int nx_current, int nu_current, int nx_opt, int nu_opt, double dt)
+void MPCLogger::init(
+    const std::string &base_name,
+    size_t nx_current,
+    size_t ny_current,
+    size_t nu_current,
+    size_t nx_opt,
+    size_t nu_opt,
+    double dt)
 {
     if (!enabled_)
         return;
 
     nx_current_ = nx_current;
+    ny_current_ = ny_current;
     nu_current_ = nu_current;
     nx_opt_ = nx_opt;
     nu_opt_ = nu_opt;
@@ -33,6 +41,7 @@ void MPCLogger::init(const std::string &base_name, int nx_current, int nu_curren
     }
 
     file_ << "# nx_current=" << nx_current_
+          << ",ny_current=" << ny_current_
           << ",nu_current=" << nu_current_
           << ",nx_opt=" << nx_opt_
           << ",nu_opt=" << nu_opt_
@@ -41,6 +50,8 @@ void MPCLogger::init(const std::string &base_name, int nx_current, int nu_curren
     file_ << "timestep";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
+    for (int i = 0; i < ny_current_; ++i)
+        file_ << ",y_current_" << i;
     for (int i = 0; i < nu_current_; ++i)
         file_ << ",u_current_" << i;
     for (int i = 0; i < nx_opt_; ++i)
@@ -65,17 +76,21 @@ void MPCLogger::enable(bool enable)
     enabled_ = enable;
 }
 
-void MPCLogger::append_row(int timestep,
-                           const std::vector<double> &x_current,
-                           const std::vector<double> &u_current,
-                           const std::vector<double> &x_opt,
-                           const std::vector<double> &u_opt)
+void MPCLogger::append_row(
+    int timestep,
+    const std::vector<double> &x_current,
+    const std::vector<double> &y_current,
+    const std::vector<double> &u_current,
+    const std::vector<double> &x_opt,
+    const std::vector<double> &u_opt)
 {
     if (!enabled_ || !file_.is_open())
         return;
 
     file_ << timestep;
     for (double v : x_current)
+        file_ << "," << v;
+    for (double v : y_current)
         file_ << "," << v;
     for (double v : u_current)
         file_ << "," << v;

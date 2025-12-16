@@ -26,16 +26,20 @@ Function init_rk4(const Function &f, const double &dt, const int &nx, const int 
     return rk4;
 };
 
-Simulator::Simulator(const SimulationModel &model, SharedVector &state_sv, SharedVector &control_sv)
-    : rt_loop_(CYCLE_NS_SIM), state_sv_(state_sv), control_sv_(control_sv)
+Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv)
+    : rt_loop_(CYCLE_NS_SIM), measurement_sv_(measurement_sv), control_sv_(control_sv), model_(model)
 {
     init_discrete_system_dynamics(model);
     x_.assign(model.nx, 0.0);
+    y_.assign(model.ny, 0.0);
     u_.assign(model.nu, 0.0);
     xnext_.assign(model.nx, 0.0);
 
     F_arg_numeric_ = {&x_[0], &u_[0]};
     F_res_numeric_ = {&xnext_[0]};
+
+    h_arg_numeric_ = {&x_[0]};
+    h_res_numeric_ = {&y_[0]};
 }
 
 void Simulator::set_x0(std::vector<double> &x0)
@@ -63,7 +67,8 @@ void Simulator::run_sim_thread(bool rt_enable)
         {
             read_control();
             simulate_dynamics();
-            state_sv_.write(x_);
+            do_measurement();
+            measurement_sv_.write(y_);
         },
         80, rt_enable);
 
@@ -83,6 +88,11 @@ void Simulator::simulate_dynamics()
     F(F_arg_numeric_, F_res_numeric_);
     copy(xnext_.begin(), xnext_.end(), x_.begin());
 };
+
+void Simulator::do_measurement()
+{
+    model_.h(h_arg_numeric_, h_res_numeric_);
+}
 
 void Simulator::stop()
 {

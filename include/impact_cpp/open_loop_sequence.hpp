@@ -7,7 +7,7 @@
 class OpenLoopSequence
 {
 public:
-    OpenLoopSequence(const std::vector<double> &sequence, int nu)
+    OpenLoopSequence(const std::vector<double> &sequence, size_t nu)
         : seq_(sequence), nu_(nu), k_(0)
     {
         if (seq_.size() % nu_ != 0)
@@ -32,7 +32,7 @@ public:
 
 private:
     std::vector<double> seq_;
-    int nu_;
+    size_t nu_;
     size_t k_;
 };
 
