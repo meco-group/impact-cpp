@@ -5,6 +5,7 @@
 
 #include "simulator.hpp"
 #include "impact_mpc.hpp"
+#include "passthrough_estimator.hpp"
 #include "shared_vector.hpp"
 #include "utils.hpp"
 
@@ -16,22 +17,18 @@ using namespace std;
 SimulationModel simulation_model()
 {
     using namespace casadi;
-    int nx = 5;
-    int nu = 2;
+    size_t nx = 2;
+    size_t ny = 2;
+    size_t nu = 1;
     MX x = MX::sym("x", nx);
     MX u = MX::sym("u", nu);
 
-    double L = 3.0;
-
-    MX rhs = vertcat(x(3) * cos(x(2)),     // pxdot
-                     x(3) * sin(x(2)),     // pydot
-                     x(3) / L * tan(x(4)), // psidot
-                     u(0),                 // vdot
-                     u(1));                // deltadot
+    MX rhs = vertcat(x(1), u); // introduce some plant-model mismatch
 
     Function f = Function("f", {x, u}, {rhs});
+    Function h = Function("h", {x}, {x});
 
-    return {f, nx, nu};
+    return {f, h, nx, ny, nu};
 }
 
 int main()
@@ -46,16 +43,26 @@ int main()
 
     signal(SIGINT, handle_sigint);
 
-    SharedVector state{0., 0., 0., 0., 0.};
-    SharedVector control_input{0., 0.};
+    SharedVector measurement{0., 0.};
+    SharedVector control_input{0.};
 
-    Simulator simulator(simulation_model(), state, control_input);
+    SimulationModel model = simulation_model();
 
-    vector<double> x0 = {0.0, 0.1, 0.0, 0.0, 0.0};
+    Simulator simulator(model, measurement, control_input);
+    vector<double> x0 = {1.0, 0.0};
     simulator.set_x0(x0);
 
-    ImpactMPC controller("bicycle", state, control_input, 0.1 * NS_PER_SEC, ENABLE_LOGGING);
+    double dt = 0.1;
 
+    PassthroughEstimator state_estimator(model.nx);
+
+    ImpactMPC controller(
+        "double_integrator",
+        measurement,
+        control_input,
+        state_estimator,
+        dt * NS_PER_SEC,
+        ENABLE_LOGGING);
     simulator.run_sim_thread(rt_enable);
     controller.run_ctrl_thread(rt_enable);
 
@@ -66,7 +73,6 @@ int main()
     // }
 
     usleep(10000000); // run for 10 seconds
-    // usleep(1000000); // run for 1 seconds
 
     simulator.stop();
     controller.stop();

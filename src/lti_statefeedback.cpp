@@ -6,6 +6,7 @@
 #include <casadi/casadi.hpp>
 
 #include "controller.hpp"
+#include "estimator_base.hpp"
 #include "realtime_loop.hpp"
 #include "utils.hpp"
 #include "logging_utils.hpp"
@@ -14,27 +15,17 @@ using namespace std;
 
 LTIStateFeedback::LTIStateFeedback(
     std::vector<double> K,
-    SharedVector &state_sv,
+    SharedVector &measurement_sv,
     SharedVector &control_sv,
+    EstimatorBase &state_estimator,
+    size_t nx,
     double sampling_time_ns,
     bool enable_logging)
-    : Controller(state_sv, control_sv, sampling_time_ns),
-      K_(K),
-      enable_logging_(enable_logging)
+    : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
+      K_(std::move(K))
 {
-    nx_ = state_sv_.size();
-    nu_ = control_sv_.size();
-
-    x_.assign(nx_, 0.0);
-    u_.assign(nu_, 0.0);
-
     logger_.enable(enable_logging);
-    logger_.init("LTI", nx_, nu_, this->dt());
-}
-
-void LTIStateFeedback::read_state()
-{
-    state_sv_.read_into(x_);
+    logger_.init("LTI", nx_, ny_, nu_, this->dt());
 }
 
 void LTIStateFeedback::compute_control()
@@ -48,13 +39,8 @@ void LTIStateFeedback::compute_control()
     }
 }
 
-void LTIStateFeedback::apply_control()
-{
-    control_sv_.write(u_);
-}
-
 void LTIStateFeedback::log(int i)
 {
-    if (enable_logging_)
-        logger_.append_row(i, x_, u_);
+    if (logger_.enabled())
+        logger_.append_row(i, x_, y_, u_);
 }

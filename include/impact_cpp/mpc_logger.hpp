@@ -9,14 +9,17 @@ public:
     MPCLogger() {}
     ~MPCLogger();
     void enable(bool enable);
+    bool enabled() const { return enabled_; }
     void init(const std::string &base_name,
-              int nx_current,
-              int nu_current,
-              int nx_opt,
-              int nu_opt,
+              size_t nx_current,
+              size_t ny_current,
+              size_t nu_current,
+              size_t nx_opt,
+              size_t nu_opt,
               double dt);
     void append_row(int timestep,
                     const std::vector<double> &x_current,
+                    const std::vector<double> &y_current,
                     const std::vector<double> &u_current,
                     const std::vector<double> &x_opt,
                     const std::vector<double> &u_opt);
@@ -27,7 +30,7 @@ private:
     bool enabled_ = false;
     std::ofstream file_;
     std::string filename_;
-    int nx_current_, nu_current_, nx_opt_, nu_opt_;
+    size_t nx_current_, ny_current_, nu_current_, nx_opt_, nu_opt_;
 
     std::string current_timestamp() const;
 };

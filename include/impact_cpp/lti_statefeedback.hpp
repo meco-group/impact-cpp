@@ -2,6 +2,7 @@
 #define LTI_STATEFEEDBACK_HPP
 
 #include "controller.hpp"
+#include "estimator_base.hpp"
 #include "ctrl_logger.hpp"
 #include "shared_vector.hpp"
 
@@ -10,8 +11,10 @@ class LTIStateFeedback : public Controller
 public:
     LTIStateFeedback(
         std::vector<double> K,
-        SharedVector &state_sv,
+        SharedVector &measurement_sv,
         SharedVector &control_sv,
+        EstimatorBase &state_estimator,
+        size_t nx,
         double sampling_time_ns,
         bool enable_logging = false);
 
@@ -19,15 +22,11 @@ public:
 
 private:
     std::vector<double> K_;
-    int nx_, nu_;
 
-    bool enable_logging_;
     CtrlLogger logger_;
 
     // Override virtual functions
-    void read_state() override;
-    void compute_control() override; // replaces control_law()
-    void apply_control() override;
+    void compute_control() override;
     void log(int i) override;
 };
 

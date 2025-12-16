@@ -18,15 +18,15 @@ struct SimulationModel
 {
     casadi::Function f; // system dynamics
     casadi::Function h; // measurement equation
-    int nx;
-    int ny;
-    int nu;
+    size_t nx;
+    size_t ny;
+    size_t nu;
 };
 
 class Simulator
 {
 public:
-    Simulator(const SimulationModel &model, SharedVector &state_sv, SharedVector &control_sv);
+    Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv);
     void set_x0(std::vector<double> &x0);
     std::vector<double> x();
     std::vector<double> u();
@@ -35,17 +35,22 @@ public:
 
 private:
     SharedVector &control_sv_;
-    SharedVector &state_sv_;
-    std::vector<double> u_;
+    SharedVector &measurement_sv_;
     std::vector<double> x_;
+    std::vector<double> y_;
+    std::vector<double> u_;
     std::vector<double> xnext_;
+    const SimulationModel &model_;
     casadi::Function F;
     std::vector<const double *> F_arg_numeric_;
     std::vector<double *> F_res_numeric_;
+    std::vector<const double *> h_arg_numeric_;
+    std::vector<double *> h_res_numeric_;
 
     void init_discrete_system_dynamics(const SimulationModel &model);
     void read_control();
     void simulate_dynamics();
+    void do_measurement();
 
     RealtimeLoop rt_loop_;
 };

@@ -9,12 +9,15 @@ public:
     CtrlLogger() {}
     ~CtrlLogger();
     void enable(bool enable);
+    bool enabled() const { return enabled_; }
     void init(const std::string &base_name,
-              int nx_current,
-              int nu_current,
+              size_t nx_current,
+              size_t ny_current,
+              size_t nu_current,
               double dt);
     void append_row(int timestep,
                     const std::vector<double> &x_current,
+                    const std::vector<double> &y_current,
                     const std::vector<double> &u_current);
 
     std::string filename() const;
@@ -23,7 +26,7 @@ private:
     bool enabled_ = false;
     std::ofstream file_;
     std::string filename_;
-    int nx_current_, nu_current_;
+    size_t nx_current_, ny_current_, nu_current_;
 
     std::string current_timestamp() const;
 };
