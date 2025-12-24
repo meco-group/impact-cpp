@@ -22,7 +22,7 @@ public:
     ~OpenLoopController() {}
 
 private:
-    OpenLoopSequence seq_;
+    OpenLoopSequence ol_seq_;
     CtrlLogger logger_;
 
     void compute_control() override;

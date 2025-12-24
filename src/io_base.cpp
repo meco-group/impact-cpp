@@ -12,11 +12,11 @@ void IOBase::run_IO_thread(bool rt_enable)
     bool ok = rt_loop_.start(
         [this](int, double)
         {
-            IO_prep();
             read_control();
+            IO_prep();
             write_control();
-            read_state();
-            write_state();
+            read_measurement();
+            write_measurement();
         },
         80, rt_enable);
 
@@ -26,7 +26,7 @@ void IOBase::run_IO_thread(bool rt_enable)
 
 void IOBase::stop()
 {
-    finish();
     std::cout << "IO - Stopping IO thread." << std::endl;
     rt_loop_.stop();
+    finish();
 }

@@ -33,7 +33,7 @@ int main()
     impact.set(m, "x_current", IMPACT_ALL, IMPACT_EVERYWHERE, x0_vec.data(), IMPACT_FULL);
     impact.solve(m);
 
-    size_t nx_row, nx_col, nu_row, nu_col;
+    int nx_row, nx_col, nu_row, nu_col;
     impact.get_size(m, "u_opt", IMPACT_ALL, IMPACT_EVERYWHERE, IMPACT_FULL, &nu_row, &nu_col);
     impact.get_size(m, "x_opt", IMPACT_ALL, IMPACT_EVERYWHERE, IMPACT_FULL, &nx_row, &nx_col);
 

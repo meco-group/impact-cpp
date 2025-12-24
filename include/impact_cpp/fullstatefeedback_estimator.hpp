@@ -24,7 +24,6 @@ public:
         const std::vector<double> &y) override
     {
         xhat_ = y;
-        std::cout << "peupdate y, xhat_ = " << y[0] << ", " << xhat_[0] << std::endl;
     }
 
 protected:

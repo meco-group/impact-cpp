@@ -18,8 +18,12 @@ public:
     {
         return (k_ + nu_) <= seq_.size();
     }
+    
+    size_t size() const { return seq_.size() / nu_; }
 
-    // Returns next u segment (size nu)
+    /*
+    Returns next u vector (size nu). Returns vector of zeros at the end of the sequence.
+    */ 
     std::vector<double> next()
     {
         if (!has_next())
@@ -30,10 +34,13 @@ public:
         return u;
     }
 
+    void reset() { k_ = 0; }
+    u_int k() { return k_; }
+
 private:
     std::vector<double> seq_;
     size_t nu_;
-    size_t k_;
+    u_int k_;
 };
 
 #endif // OPEN_LOOP_SEQUENCE_HPP

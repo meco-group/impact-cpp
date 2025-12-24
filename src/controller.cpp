@@ -41,15 +41,12 @@ void Controller::run_ctrl_thread(bool rt_enable)
 void Controller::read_measurement()
 {
     measurement_sv_.read_into(y_);
-    std::cout << "read y_ = " << y_[0] << std::endl;
 }
 
 void Controller::update_state_estimate()
 {
-    std::cout << "seupdate1 x_ = " << x_[0] << std::endl;
     state_estimator_.update(u_, y_);
     x_ = state_estimator_.xhat();
-    std::cout << "seupdate2 x_ = " << x_[0] << std::endl;
 }
 
 void Controller::apply_control()

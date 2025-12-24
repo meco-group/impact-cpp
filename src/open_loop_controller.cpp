@@ -13,7 +13,7 @@ OpenLoopController::OpenLoopController(
     double sampling_time_ns,
     bool enable_logging)
     : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
-      seq_(u_sequence, control_sv.size())
+      ol_seq_(u_sequence, control_sv.size())
 {
     size_t nu = control_sv.size();
     size_t ny = measurement_sv.size();
@@ -24,18 +24,18 @@ OpenLoopController::OpenLoopController(
 
     logger_.enable(enable_logging);
     logger_.init("open_loop", nx, ny, nu, this->dt());
+
 }
 
 void OpenLoopController::compute_control()
 {
-    u_ = seq_.next(); // returns zeros when finished
+    u_ = ol_seq_.next();
 }
 
 void OpenLoopController::log(int i)
 {
     if (logger_.enabled())
     {
-        std::cout << "log x_ = " << x_[0] << std::endl;
         logger_.append_row(i, x_, y_, u_);
     }
 }

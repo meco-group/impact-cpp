@@ -74,27 +74,20 @@ void CtrlLogger::append_row(int timestep,
     if (!enabled_ || !file_.is_open())
         return;
 
-    std::cout << "append u_ = " << x_current[0] << std::endl;
-
     file_ << timestep;
-    // std::cout << " -- " << x_current[0] << "," << y_current[0] << "," << u_current[0] << "--" << std::endl;
     for (double v : x_current)
     {
-        // std::cout << v;
         file_ << "," << v;
     }
     for (double v : y_current)
     {
-        // std::cout << v;
         file_ << "," << v;
     }
     for (double v : u_current)
     {
-        // std::cout << v;
         file_ << "," << v;
     }
     file_ << "\n";
-    // std::cout << std::endl;
 }
 
 std::string CtrlLogger::filename() const
