@@ -26,7 +26,7 @@ struct SimulationModel
 class Simulator
 {
 public:
-    Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv);
+    Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, double sampling_time_ns = CYCLE_NS_SIM);
     void set_x0(std::vector<double> &x0);
     std::vector<double> x();
     std::vector<double> u();
@@ -52,6 +52,7 @@ private:
     void simulate_dynamics();
     void do_measurement();
 
+    double dt_sec_;
     RealtimeLoop rt_loop_;
 };
 
