@@ -165,7 +165,7 @@ if CL_SIM:
     plt.tight_layout()
 
     # plt.show()
-    plt.savefig("double_integrator.png")
+    plt.savefig("double_integrator_mpc.png")
 
 if EXPORT:
     mpc.export("double_integrator")
