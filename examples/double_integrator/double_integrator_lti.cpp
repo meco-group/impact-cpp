@@ -57,14 +57,15 @@ int main()
 
     FullStateFeedbackEstimator state_estimator(model.nx);
 
-    std::vector<double> K{1, 1};
+    double dt = 0.1;
+    std::vector<double> K{0.991269, 1.99328};
     LTIStateFeedback controller(
         K, // K matrix
         measurement,
         control_input,
         state_estimator,
         model.nx,
-        0.1 * NS_PER_SEC,
+        dt * NS_PER_SEC,
         ENABLE_LOGGING);
 
     simulator.run_sim_thread(rt_enable);

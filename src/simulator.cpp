@@ -26,9 +26,10 @@ Function init_rk4(const Function &f, const double &dt, const int &nx, const int 
     return rk4;
 };
 
-Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv)
-    : rt_loop_(CYCLE_NS_SIM), measurement_sv_(measurement_sv), control_sv_(control_sv), model_(model)
+Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, double sampling_time_ns)
+    : rt_loop_(sampling_time_ns), measurement_sv_(measurement_sv), control_sv_(control_sv), model_(model)
 {
+    dt_sec_ = sampling_time_ns / NSEC_PER_SEC;
     init_discrete_system_dynamics(model);
     x_.assign(model.nx, 0.0);
     y_.assign(model.ny, 0.0);
@@ -53,9 +54,7 @@ std::vector<double> Simulator::u() { return u_; }
 
 void Simulator::init_discrete_system_dynamics(const SimulationModel &model)
 {
-
-    double dt = static_cast<double>(CYCLE_NS_SIM) / NSEC_PER_SEC;
-    F = init_rk4(model.f, dt, model.nx, model.nu);
+    F = init_rk4(model.f, dt_sec_, model.nx, model.nu);
 };
 
 void Simulator::run_sim_thread(bool rt_enable)

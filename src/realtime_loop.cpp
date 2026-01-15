@@ -73,24 +73,31 @@ void *RealtimeLoop::loop()
     if (!loop_func_)
         return nullptr;
 
-    struct timespec ts, prev;
+    struct timespec ts, now, prev;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     prev = ts;
+    add_timespec(&ts, cycle_ns_);
 
     int i = 0;
     while (running_)
     {
-        add_timespec(&ts, cycle_ns_);
-        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, nullptr);
-
-        struct timespec now;
         clock_gettime(CLOCK_MONOTONIC, &now);
+        if (timespec_to_sec(now) > timespec_to_sec(ts))
+        {
+            // Drop cycles, reset 'ts' to 'now' to avoid catching up
+            ts = now;
+            std::cerr << "RealtimeLoop: Cycle overrun at iteration " << i << std::endl;
+        }
 
+        // TO DO: expose dt to enable monitoring. Issue #1
         double dt = timespec_to_sec(now) - timespec_to_sec(prev);
         prev = now;
 
         loop_func_(i, dt);
         ++i;
+
+        clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, nullptr);
+        add_timespec(&ts, cycle_ns_);
     }
     return nullptr;
 }

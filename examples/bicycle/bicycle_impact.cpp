@@ -71,6 +71,7 @@ int main()
         ENABLE_LOGGING);
 
     simulator.run_sim_thread(rt_enable);
+    usleep(100000);
     controller.run_ctrl_thread(rt_enable);
 
     // while (!g_stop)  // run until Ctrl-C
