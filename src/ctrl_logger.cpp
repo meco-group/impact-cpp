@@ -13,7 +13,9 @@ void CtrlLogger::init(
     size_t nx_current,
     size_t ny_current,
     size_t nu_current,
-    double dt)
+    double dt,
+    const std::vector<double>& K
+)
 {
     if (!enabled_)
         return;
@@ -36,10 +38,19 @@ void CtrlLogger::init(
         throw std::runtime_error("Cannot open file: " + filename_);
     }
 
+    std::cout <<"\n\n\n ----- K: " << K[0] << std::endl;
+
     file_ << "# nx_current=" << nx_current_
-          << ",ny_current=" << ny_current_
-          << ",nu_current=" << nu_current_
-          << ",dt=" << dt << "\n";
+        << ",ny_current=" << ny_current_
+        << ",nu_current=" << nu_current_
+        << ",dt=" << dt 
+        << ",K=[";
+
+    for (size_t i = 0; i < K.size(); ++i) {
+        file_ << K[i] << (i == K.size() - 1 ? "" : " ");
+    }
+
+    file_ << "]\n";
 
     file_ << "timestep";
     for (int i = 0; i < nx_current_; ++i)

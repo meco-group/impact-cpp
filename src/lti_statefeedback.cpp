@@ -25,7 +25,7 @@ LTIStateFeedback::LTIStateFeedback(
       K_(std::move(K))
 {
     logger_.enable(enable_logging);
-    logger_.init("LTI", nx_, ny_, nu_, this->dt());
+    logger_.init("LTI", nx_, ny_, nu_, this->dt(), K_);
 }
 
 void LTIStateFeedback::compute_control()

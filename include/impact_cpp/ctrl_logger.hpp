@@ -14,7 +14,8 @@ public:
               size_t nx_current,
               size_t ny_current,
               size_t nu_current,
-              double dt);
+              double dt,
+              const std::vector<double>& K = {});
     void append_row(int timestep,
                     const std::vector<double> &x_current,
                     const std::vector<double> &y_current,
