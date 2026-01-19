@@ -13,6 +13,7 @@ public:
         std::vector<double> K,
         SharedVector &measurement_sv,
         SharedVector &control_sv,
+        SharedVector &state_ref_sv,
         EstimatorBase &state_estimator,
         size_t nx,
         double sampling_time_ns,
@@ -20,8 +21,9 @@ public:
 
     ~LTIStateFeedback() {};
 
-private:
+protected:
     std::vector<double> K_;
+    SharedVector &state_ref_sv_; 
 
     CtrlLogger logger_;
 

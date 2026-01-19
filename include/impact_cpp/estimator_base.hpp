@@ -12,6 +12,8 @@ public:
     virtual void update(const std::vector<double> &u,
                         const std::vector<double> &y) = 0;
 
+    void set_estimate(const std::vector<double> xhat) {xhat_ = std::move(xhat);};
+
     const std::vector<double> &xhat() const { return xhat_; };
 
 protected:

@@ -17,6 +17,9 @@ Controller::Controller(SharedVector &measurement_sv,
       y_(ny_, 0.0),
       u_(nu_, 0.0)
 {
+    std::vector<double> xhat = state_estimator_.xhat();
+    std::cout << "ctr: " << xhat[0] << " " << xhat[1] << " " << xhat[2] << " " << xhat[3] << std::endl;
+
 }
 
 void Controller::run_ctrl_thread(bool rt_enable)

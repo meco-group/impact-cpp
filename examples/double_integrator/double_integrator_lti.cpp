@@ -46,6 +46,7 @@ int main()
 
     SharedVector measurement{0., 0.};
     SharedVector control_input{0.};
+    SharedVector state_ref{0., 0.};
 
     SimulationModel model = simulation_model();
 
@@ -63,6 +64,7 @@ int main()
         K, // K matrix
         measurement,
         control_input,
+        state_ref,
         state_estimator,
         model.nx,
         dt * NS_PER_SEC,
