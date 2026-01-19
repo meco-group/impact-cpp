@@ -1,12 +1,17 @@
 #include "controller.hpp"
+
 #include <iostream>
+#include <limits>
+#include <vector>
+
 
 Controller::Controller(SharedVector &measurement_sv,
                        SharedVector &control_sv,
                        EstimatorBase &state_estimator,
                        size_t nx,
                        double sampling_time_ns)
-    : measurement_sv_(measurement_sv),
+    : ctrl_enabled_(true),
+      measurement_sv_(measurement_sv),
       control_sv_(control_sv),
       rt_loop_(sampling_time_ns),
       state_estimator_(state_estimator),
@@ -17,9 +22,30 @@ Controller::Controller(SharedVector &measurement_sv,
       y_(ny_, 0.0),
       u_(nu_, 0.0)
 {
-    std::vector<double> xhat = state_estimator_.xhat();
-    std::cout << "ctr: " << xhat[0] << " " << xhat[1] << " " << xhat[2] << " " << xhat[3] << std::endl;
+    double inf = std::numeric_limits<double>::infinity();
+    x_lb_.assign(nx_, -inf);
+    x_ub_.assign(nx_, inf);
+}
 
+void Controller::set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub)
+{
+    x_lb_ = std::move(x_lb);
+    x_ub_ = std::move(x_ub);
+}
+
+void Controller::check_state_bounds()
+{
+    const std::vector<double> &xhat = state_estimator_.xhat();
+    for (size_t i = 0; i < xhat.size(); ++i) {
+        if (xhat[i] < x_lb_[i] || xhat[i] > x_ub_[i]) {
+            this->disable();
+            apply_emergency_control();
+            
+            std::cerr << "SAFETY TRIP: State [" << i << "] value " << xhat[i] 
+                      << " exceeded bounds [" << x_lb_[i] << ", " << x_ub_[i] << "]" << std::endl;
+            break; 
+        }
+    }
 }
 
 void Controller::run_ctrl_thread(bool rt_enable)
@@ -30,8 +56,12 @@ void Controller::run_ctrl_thread(bool rt_enable)
         {
             read_measurement();
             update_state_estimate();
-            compute_control();
-            apply_control();
+            check_state_bounds();
+            if(ctrl_enabled_)
+            {
+                compute_control();
+                apply_control();
+            }
             log(i);
         },
         80,
@@ -55,6 +85,19 @@ void Controller::update_state_estimate()
 void Controller::apply_control()
 {
     control_sv_.write(u_);
+}
+
+/*
+By default, in case of emergency: apply zeros. User should implement
+different recovery behavior if required.
+*/
+void Controller::apply_emergency_control()
+{
+    for (size_t i = 0; i < u_.size(); ++i)
+    {
+        u_[i] = 0;
+    }
+    this->apply_control();
 }
 
 void Controller::stop()
