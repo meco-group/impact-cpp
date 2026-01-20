@@ -17,10 +17,10 @@ Build the image.
 ```bash
 docker build . -t impact_rt_img
 ```
-In `run_docker.sh` change the volume directory to your `impact-realtime-linux-example` path.
+In `run_docker.sh` change the volume directory to your `impact-cpp` path.
 ```bash
 ./run_docker.sh
-cd /home/impact-realtime-linux-example
+cd /home/impact-cpp
 ```
 Follow the next section inside the container.
 
