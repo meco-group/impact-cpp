@@ -18,9 +18,10 @@ ImpactMPC::ImpactMPC(
     SharedVector &measurement_sv,
     SharedVector &control_sv,
     EstimatorBase &state_estimator,
+    size_t nx,
     double sampling_time_ns,
     bool enable_logging)
-    : Controller(measurement_sv, control_sv, state_estimator, 0, sampling_time_ns)
+    : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns)
 {
     load_impact_libraries(impact_lib_name);
 
@@ -57,6 +58,7 @@ void ImpactMPC::allocate_opt_vars()
     impact_.get_size(mpc_struct_, "u_opt", IMPACT_ALL, IMPACT_EVERYWHERE, IMPACT_FULL, &nu_row, &nu_col);
 
     assert(nu_row == nu_ && "MPC u_current size does not match control size!");
+    assert(nx_row == nx_ && "MPC x_current size does not match state size!");
 
     nx_ = nx_row;
     nx_opt_ = nx_ * nx_col;
@@ -91,5 +93,5 @@ void ImpactMPC::apply_control()
 void ImpactMPC::log(int i)
 {
     if (logger_.enabled())
-        logger_.append_row(i, x_, y_, u_, x_opt_, u_opt_);
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, x_opt_, u_opt_);
 }

@@ -48,6 +48,7 @@ void MPCLogger::init(
           << ",dt=" << dt << "\n";
 
     file_ << "timestep";
+    file_ << ",ctrl_enabled";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
     for (int i = 0; i < ny_current_; ++i)
@@ -78,6 +79,7 @@ void MPCLogger::enable(bool enable)
 
 void MPCLogger::append_row(
     int timestep,
+    bool ctrl_enabled,
     const std::vector<double> &x_current,
     const std::vector<double> &y_current,
     const std::vector<double> &u_current,
@@ -88,6 +90,7 @@ void MPCLogger::append_row(
         return;
 
     file_ << timestep;
+    file_ << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
         file_ << "," << v;
     for (double v : y_current)

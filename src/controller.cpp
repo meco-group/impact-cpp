@@ -4,7 +4,6 @@
 #include <limits>
 #include <vector>
 
-
 Controller::Controller(SharedVector &measurement_sv,
                        SharedVector &control_sv,
                        EstimatorBase &state_estimator,
@@ -36,15 +35,27 @@ void Controller::set_state_bounds(std::vector<double> x_lb, std::vector<double> 
 void Controller::check_state_bounds()
 {
     const std::vector<double> &xhat = state_estimator_.xhat();
-    for (size_t i = 0; i < xhat.size(); ++i) {
-        if (xhat[i] < x_lb_[i] || xhat[i] > x_ub_[i]) {
-            this->disable();
-            apply_emergency_control();
-            
-            std::cerr << "SAFETY TRIP: State [" << i << "] value " << xhat[i] 
+    bool violation = false;
+
+    for (size_t i = 0; i < xhat.size(); ++i)
+    {
+        if (xhat[i] < x_lb_[i] || xhat[i] > x_ub_[i])
+        {
+            violation = true;
+
+            std::cerr << "SAFETY TRIP: State [" << i << "] value " << xhat[i]
                       << " exceeded bounds [" << x_lb_[i] << ", " << x_ub_[i] << "]" << std::endl;
-            break; 
+            break;
         }
+    }
+    if (violation)
+    {
+        this->disable();
+        apply_emergency_control();
+    }
+    else
+    {
+        this->enable();
     }
 }
 
@@ -57,7 +68,7 @@ void Controller::run_ctrl_thread(bool rt_enable)
             read_measurement();
             update_state_estimate();
             check_state_bounds();
-            if(ctrl_enabled_)
+            if (ctrl_enabled_)
             {
                 compute_control();
                 apply_control();

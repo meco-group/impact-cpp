@@ -26,7 +26,6 @@ LTIStateFeedback::LTIStateFeedback(
       K_(std::move(K)), state_ref_sv_(state_ref_sv)
 {
     vector<double> xhat = state_estimator.xhat();
-    cout << "LTI SF: " << xhat[0] << " " << xhat[1] << " " << xhat[2] << " " << xhat[3] << endl;
 
     logger_.enable(enable_logging);
     logger_.init("LTI", nx_, ny_, nu_, this->dt(), K_);
@@ -48,5 +47,5 @@ void LTIStateFeedback::log(int i)
 {
     std::vector<double> xref = state_ref_sv_.read();
     if (logger_.enabled())
-        logger_.append_row(i, x_, y_, u_, xref);
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref);
 }

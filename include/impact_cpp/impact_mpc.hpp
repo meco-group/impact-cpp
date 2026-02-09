@@ -17,6 +17,7 @@ public:
         SharedVector &measurement_sv,
         SharedVector &control_sv,
         EstimatorBase &state_estimator,
+        size_t nx,
         double sampling_time_ns,
         bool enable_logging = false);
 

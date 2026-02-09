@@ -24,7 +24,6 @@ OpenLoopController::OpenLoopController(
 
     logger_.enable(enable_logging);
     logger_.init("open_loop", nx, ny, nu, this->dt());
-
 }
 
 void OpenLoopController::compute_control()
@@ -36,6 +35,6 @@ void OpenLoopController::log(int i)
 {
     if (logger_.enabled())
     {
-        logger_.append_row(i, x_, y_, u_);
+        logger_.append_row(i, 1, x_, y_, u_);
     }
 }

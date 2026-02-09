@@ -61,6 +61,7 @@ int main()
         measurement,
         control_input,
         state_estimator,
+        model.nx,
         dt * NS_PER_SEC,
         ENABLE_LOGGING);
     simulator.run_sim_thread(rt_enable);

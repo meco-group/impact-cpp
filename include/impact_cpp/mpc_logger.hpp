@@ -18,6 +18,7 @@ public:
               size_t nu_opt,
               double dt);
     void append_row(int timestep,
+                    bool ctrl_enabled,
                     const std::vector<double> &x_current,
                     const std::vector<double> &y_current,
                     const std::vector<double> &u_current,

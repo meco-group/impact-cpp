@@ -14,8 +14,7 @@ void CtrlLogger::init(
     size_t ny_current,
     size_t nu_current,
     double dt,
-    const std::vector<double>& K
-)
+    const std::vector<double> &K)
 {
     if (!enabled_)
         return;
@@ -39,18 +38,20 @@ void CtrlLogger::init(
     }
 
     file_ << "# nx_current=" << nx_current_
-        << ",ny_current=" << ny_current_
-        << ",nu_current=" << nu_current_
-        << ",dt=" << dt 
-        << ",K=[";
+          << ",ny_current=" << ny_current_
+          << ",nu_current=" << nu_current_
+          << ",dt=" << dt
+          << ",K=[";
 
-    for (size_t i = 0; i < K.size(); ++i) {
+    for (size_t i = 0; i < K.size(); ++i)
+    {
         file_ << K[i] << (i == K.size() - 1 ? "" : " ");
     }
 
     file_ << "]\n";
 
     file_ << "timestep";
+    file_ << ",ctrl_enabled";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
     for (int i = 0; i < ny_current_; ++i)
@@ -69,8 +70,7 @@ void CtrlLogger::init(
     size_t nx_current,
     size_t ny_current,
     size_t nu_current,
-    double dt
-)
+    double dt)
 {
     if (!enabled_)
         return;
@@ -94,11 +94,12 @@ void CtrlLogger::init(
     }
 
     file_ << "# nx_current=" << nx_current_
-        << ",ny_current=" << ny_current_
-        << ",nu_current=" << nu_current_
-        << ",dt=" << dt;
+          << ",ny_current=" << ny_current_
+          << ",nu_current=" << nu_current_
+          << ",dt=" << dt;
 
     file_ << "timestep";
+    file_ << ",ctrl_enabled";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
     for (int i = 0; i < ny_current_; ++i)
@@ -109,7 +110,6 @@ void CtrlLogger::init(
 
     std::cout << "Logging to file: " << filename_ << std::endl;
 }
-
 
 CtrlLogger::~CtrlLogger()
 {
@@ -125,6 +125,7 @@ void CtrlLogger::enable(bool enable)
 }
 
 void CtrlLogger::append_row(int timestep,
+                            bool ctrl_enabled,
                             const std::vector<double> &x_current,
                             const std::vector<double> &y_current,
                             const std::vector<double> &u_current,
@@ -134,6 +135,7 @@ void CtrlLogger::append_row(int timestep,
         return;
 
     file_ << timestep;
+    file_ << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
     {
         file_ << "," << v;
@@ -146,7 +148,7 @@ void CtrlLogger::append_row(int timestep,
     {
         file_ << "," << v;
     }
-        for (double v : x_ref)
+    for (double v : x_ref)
     {
         file_ << "," << v;
     }
@@ -155,6 +157,7 @@ void CtrlLogger::append_row(int timestep,
 }
 
 void CtrlLogger::append_row(int timestep,
+                            bool ctrl_enabled,
                             const std::vector<double> &x_current,
                             const std::vector<double> &y_current,
                             const std::vector<double> &u_current)
@@ -163,6 +166,7 @@ void CtrlLogger::append_row(int timestep,
         return;
 
     file_ << timestep;
+    file_ << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
     {
         file_ << "," << v;
@@ -178,7 +182,6 @@ void CtrlLogger::append_row(int timestep,
 
     file_ << "\n";
 }
-
 
 std::string CtrlLogger::filename() const
 {
