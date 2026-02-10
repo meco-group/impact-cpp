@@ -2,6 +2,7 @@
 #define IMPACT_MPC_HPP
 
 #include <vector>
+#include <string>
 #include "controller.hpp"
 #include "estimator_base.hpp"
 #include "realtime_loop.hpp"
@@ -19,7 +20,8 @@ public:
         EstimatorBase &state_estimator,
         size_t nx,
         double sampling_time_ns,
-        bool enable_logging = false);
+        bool enable_logging = false,
+        const std::string &log_prefix = "");
 
     ~ImpactMPC() = default;
 
@@ -36,7 +38,7 @@ private:
 
     // Overrides
     void compute_control() override;
-    void apply_control() override;
+    void apply_zero_control() override;
     void log(int i) override;
 
     void load_impact_libraries(const char *impact_lib_name);

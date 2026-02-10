@@ -20,7 +20,8 @@ ImpactMPC::ImpactMPC(
     EstimatorBase &state_estimator,
     size_t nx,
     double sampling_time_ns,
-    bool enable_logging)
+    bool enable_logging,
+    const std::string &log_prefix)
     : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns)
 {
     load_impact_libraries(impact_lib_name);
@@ -30,7 +31,8 @@ ImpactMPC::ImpactMPC(
     allocate_opt_vars();
 
     logger_.enable(enable_logging);
-    logger_.init(impact_lib_name, nx_, ny_, nu_, nx_opt_, nu_opt_, this->dt());
+    std::string final_prefix = log_prefix.empty() ? std::string(impact_lib_name) : log_prefix;
+    logger_.init(final_prefix, nx_, ny_, nu_, nx_opt_, nu_opt_, this->dt());
 }
 
 void ImpactMPC::load_impact_libraries(const char *impact_lib_name)
@@ -81,17 +83,25 @@ void ImpactMPC::compute_control()
     impact_.get(mpc_struct_, "u_opt", IMPACT_ALL, IMPACT_EVERYWHERE, u_opt_.data(), IMPACT_FULL);
     impact_.get(mpc_struct_, "x_opt", IMPACT_ALL, IMPACT_EVERYWHERE, x_opt_.data(), IMPACT_FULL);
 
+    std::copy(u_opt_.begin(), u_opt_.begin() + nu_, u_.begin());
+
     impact_.hotstart(mpc_struct_);
 }
 
-void ImpactMPC::apply_control()
+void ImpactMPC::apply_zero_control()
 {
-    std::copy(u_opt_.begin(), u_opt_.begin() + nu_, u_.begin());
-    control_sv_.write(u_);
+    std::fill(u_.begin(), u_.end(), 0.0);
+
+    std::fill(u_opt_.begin(), u_opt_.end(), 0.0);
+    std::fill(x_opt_.begin(), x_opt_.end(), 0.0);
+
+    this->apply_control();
 }
 
 void ImpactMPC::log(int i)
 {
     if (logger_.enabled())
+    {
         logger_.append_row(i, ctrl_enabled_, x_, y_, u_, x_opt_, u_opt_);
+    }
 }

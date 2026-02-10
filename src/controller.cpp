@@ -24,6 +24,9 @@ Controller::Controller(SharedVector &measurement_sv,
     double inf = std::numeric_limits<double>::infinity();
     x_lb_.assign(nx_, -inf);
     x_ub_.assign(nx_, inf);
+    x_dz_lb_.assign(nx_, inf);
+    x_dz_ub_.assign(nx_, inf);
+    deadzone_condition_mode_ = ConditionMode::ALL;
 }
 
 void Controller::set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub)
@@ -32,7 +35,7 @@ void Controller::set_state_bounds(std::vector<double> x_lb, std::vector<double> 
     x_ub_ = std::move(x_ub);
 }
 
-void Controller::check_state_bounds()
+bool Controller::check_state_bounds()
 {
     const std::vector<double> &xhat = state_estimator_.xhat();
     bool violation = false;
@@ -42,9 +45,6 @@ void Controller::check_state_bounds()
         if (xhat[i] < x_lb_[i] || xhat[i] > x_ub_[i])
         {
             violation = true;
-
-            std::cerr << "SAFETY TRIP: State [" << i << "] value " << xhat[i]
-                      << " exceeded bounds [" << x_lb_[i] << ", " << x_ub_[i] << "]" << std::endl;
             break;
         }
     }
@@ -53,10 +53,66 @@ void Controller::check_state_bounds()
         this->disable();
         apply_emergency_control();
     }
-    else
+    return violation;
+}
+
+void Controller::set_deadzone(std::vector<double> x_dz_lb, std::vector<double> x_dz_ub, ConditionMode deadzone_condition_mode)
+{
+    const std::vector<double> &xhat = state_estimator_.xhat();
+    assert(xhat.size() == x_dz_lb.size() && "xhat size and deadzone lower bound size are incompatible.");
+    assert(xhat.size() == x_dz_ub.size() && "xhat size and deadzone upper bound size are incompatible.");
+
+    x_dz_lb_ = std::move(x_dz_lb);
+    x_dz_ub_ = std::move(x_dz_ub);
+    deadzone_condition_mode_ = deadzone_condition_mode;
+}
+
+bool Controller::check_deadzone()
+{
+    const std::vector<double> &xhat = state_estimator_.xhat();
+
+    bool is_inside_deadzone = false;
+
+    if (deadzone_condition_mode_ == ConditionMode::ALL)
     {
-        this->enable();
+        is_inside_deadzone = true;
+        for (size_t i = 0; i < x_dz_lb_.size(); ++i)
+        {
+            if (xhat[i] < x_dz_lb_[i] || xhat[i] > x_dz_ub_[i])
+            {
+                is_inside_deadzone = false;
+                break;
+            }
+        }
     }
+    else // ConditionMode::ANY
+    {
+        is_inside_deadzone = false;
+        for (size_t i = 0; i < x_dz_lb_.size(); ++i)
+        {
+            if (xhat[i] >= x_dz_lb_[i] && xhat[i] <= x_dz_ub_[i])
+            {
+                is_inside_deadzone = true;
+                break;
+            }
+        }
+    }
+
+    if (is_inside_deadzone)
+    {
+        this->disable();
+        apply_zero_control();
+    }
+    return is_inside_deadzone;
+}
+
+void Controller::check_states()
+{
+    if (check_state_bounds())
+        return;
+    if (check_deadzone())
+        return;
+    this->enable();
 }
 
 void Controller::run_ctrl_thread(bool rt_enable)
@@ -67,7 +123,7 @@ void Controller::run_ctrl_thread(bool rt_enable)
         {
             read_measurement();
             update_state_estimate();
-            check_state_bounds();
+            check_states();
             if (ctrl_enabled_)
             {
                 compute_control();
@@ -104,10 +160,12 @@ different recovery behavior if required.
 */
 void Controller::apply_emergency_control()
 {
-    for (size_t i = 0; i < u_.size(); ++i)
-    {
-        u_[i] = 0;
-    }
+    apply_zero_control();
+}
+
+void Controller::apply_zero_control()
+{
+    std::fill(u_.begin(), u_.end(), 0.0);
     this->apply_control();
 }
 

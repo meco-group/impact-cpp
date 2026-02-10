@@ -17,13 +17,14 @@ public:
         EstimatorBase &state_estimator,
         size_t nx,
         double sampling_time_ns,
-        bool enable_logging = false);
+        bool enable_logging = false,
+        const std::string &log_prefix = "");
 
     ~LTIStateFeedback() {};
 
 protected:
     std::vector<double> K_;
-    SharedVector &state_ref_sv_; 
+    SharedVector &state_ref_sv_;
 
     CtrlLogger logger_;
 
