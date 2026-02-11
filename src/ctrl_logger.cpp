@@ -97,6 +97,7 @@ void CtrlLogger::init(
           << ",ny_current=" << ny_current_
           << ",nu_current=" << nu_current_
           << ",dt=" << dt;
+    file_ << "\n";
 
     file_ << "timestep";
     file_ << ",ctrl_enabled";

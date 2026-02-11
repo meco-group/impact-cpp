@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import os
 
 
-def plot_mpc_logs(csv_file):
+def plot_experiment_logs(csv_file):
     # --- Load CSV ---
     with open(csv_file, "r") as f:
         # read first line as metadata
@@ -14,7 +14,10 @@ def plot_mpc_logs(csv_file):
             meta = {}
             for kv in meta_str.split(","):
                 k, v = kv.split("=")
-                meta[k.strip()] = float(v)
+                try:
+                    meta[k.strip()] = float(v)
+                except ValueError:
+                    print("Skipping non-float metadata key:", k)
         else:
             raise RuntimeError("CSV does not contain metadata in the first line")
 
@@ -86,4 +89,4 @@ if __name__ == "__main__":
         log_path = latest_file
         print(f"No log specified — using latest file: {os.path.basename(latest_file)}")
 
-    plot_mpc_logs(log_path)
+    plot_experiment_logs(log_path)
