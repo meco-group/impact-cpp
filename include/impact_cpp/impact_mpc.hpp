@@ -3,14 +3,14 @@
 
 #include <vector>
 #include <string>
-#include "controller.hpp"
+#include "statefeedback_controller.hpp"
 #include "estimator_base.hpp"
 #include "realtime_loop.hpp"
 #include "shared_vector.hpp"
 #include "mpc_logger.hpp"
 #include "impact_loader.hpp"
 
-class ImpactMPC : public Controller
+class ImpactMPC : public StateFeedbackController
 {
 public:
     ImpactMPC(

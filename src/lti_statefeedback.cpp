@@ -5,7 +5,7 @@
 #include <string>
 #include <casadi/casadi.hpp>
 
-#include "controller.hpp"
+#include "statefeedback_controller.hpp"
 #include "estimator_base.hpp"
 #include "realtime_loop.hpp"
 #include "utils.hpp"
@@ -23,7 +23,7 @@ LTIStateFeedback::LTIStateFeedback(
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix)
-    : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
+    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
       K_(std::move(K)), state_ref_sv_(state_ref_sv)
 {
     vector<double> xhat = state_estimator.xhat();
@@ -50,6 +50,6 @@ void LTIStateFeedback::log(int i)
     std::vector<double> xref = state_ref_sv_.read();
     if (logger_.enabled())
     {
-        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref);
+        logger_.append_row_state_ref(i, ctrl_enabled_, x_, y_, u_, xref);
     }
 }
