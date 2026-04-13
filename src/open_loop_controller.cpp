@@ -1,5 +1,7 @@
 #include "open_loop_controller.hpp"
 
+#include <limits>
+
 #include "estimator_base.hpp"
 #include "shared_vector.hpp"
 #include "controller.hpp"
@@ -35,6 +37,8 @@ void OpenLoopController::log(int i)
 {
     if (logger_.enabled())
     {
-        logger_.append_row_state(i, 1, x_, y_, u_);
+        std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
+        std::vector<double> yref_nan(ny_, std::numeric_limits<double>::quiet_NaN());
+        logger_.append_row(i, 1, x_, y_, u_, xref_nan, yref_nan);
     }
 }

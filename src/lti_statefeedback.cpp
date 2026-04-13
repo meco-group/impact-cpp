@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include <string>
+#include <limits>
 #include <casadi/casadi.hpp>
 
 #include "statefeedback_controller.hpp"
@@ -30,7 +31,9 @@ LTIStateFeedback::LTIStateFeedback(
 
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("LTI") : log_prefix;
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), K_);
+
+    std::map<std::string, std::string> metadata = {{"K", vector_to_string(K_)}};
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata);
 }
 
 void LTIStateFeedback::compute_control()
@@ -50,6 +53,7 @@ void LTIStateFeedback::log(int i)
     std::vector<double> xref = state_ref_sv_.read();
     if (logger_.enabled())
     {
-        logger_.append_row_state_ref(i, ctrl_enabled_, x_, y_, u_, xref);
+        std::vector<double> yref_nan(ny_, std::numeric_limits<double>::quiet_NaN());
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref, yref_nan);
     }
 }
