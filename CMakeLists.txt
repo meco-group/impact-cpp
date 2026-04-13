@@ -12,6 +12,7 @@ option(ENABLE_RT "Enable realtime mode" OFF)
 
 add_library(impact_cpp
     src/controller.cpp
+    src/statefeedback_controller.cpp
     src/impact_mpc.cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp

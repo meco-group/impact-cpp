@@ -1,13 +1,13 @@
 #ifndef OPEN_LOOP_CONTROLLER_HPP
 #define OPEN_LOOP_CONTROLLER_HPP
 
-#include "controller.hpp"
+#include "statefeedback_controller.hpp"
 #include "estimator_base.hpp"
 #include "ctrl_logger.hpp"
 #include "shared_vector.hpp"
 #include "open_loop_sequence.hpp"
 
-class OpenLoopController : public Controller
+class OpenLoopController : public StateFeedbackController
 {
 public:
     OpenLoopController(

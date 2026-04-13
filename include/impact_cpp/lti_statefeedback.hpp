@@ -1,12 +1,12 @@
 #ifndef LTI_STATEFEEDBACK_HPP
 #define LTI_STATEFEEDBACK_HPP
 
-#include "controller.hpp"
+#include "statefeedback_controller.hpp"
 #include "estimator_base.hpp"
 #include "ctrl_logger.hpp"
 #include "shared_vector.hpp"
 
-class LTIStateFeedback : public Controller
+class LTIStateFeedback : public StateFeedbackController
 {
 public:
     LTIStateFeedback(

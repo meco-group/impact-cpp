@@ -4,6 +4,7 @@
 #include <string>
 #include <iostream>
 #include <iomanip>
+#include <Eigen/Dense>
 
 int c_print(const char *msg)
 {
@@ -43,4 +44,32 @@ void print_trajectories(const std::vector<double> &x_opt,
     }
 
     std::cout << "=========================\n";
+}
+
+std::string vector_to_string(const std::vector<double> &vec)
+{
+    std::stringstream ss;
+    ss << "[";
+    for (size_t i = 0; i < vec.size(); ++i)
+    {
+        ss << vec[i] << (i == vec.size() - 1 ? "" : " ");
+    }
+    ss << "]";
+    return ss.str();
+}
+
+std::string matrix_to_string(const Eigen::MatrixXd &mat)
+{
+    std::stringstream ss;
+    ss << "[";
+    for (int i = 0; i < mat.rows(); ++i)
+    {
+        for (int j = 0; j < mat.cols(); ++j)
+        {
+            ss << mat(i, j) << (j == mat.cols() - 1 ? "" : " ");
+        }
+        ss << (i == mat.rows() - 1 ? "" : "; ");
+    }
+    ss << "]";
+    return ss.str();
 }

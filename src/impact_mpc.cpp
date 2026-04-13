@@ -4,7 +4,7 @@
 #include <vector>
 #include <string>
 
-#include "controller.hpp"
+#include "statefeedback_controller.hpp"
 #include "estimator_base.hpp"
 #include "impact_loader.hpp"
 #include "realtime_loop.hpp"
@@ -22,7 +22,7 @@ ImpactMPC::ImpactMPC(
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix)
-    : Controller(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns)
+    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns)
 {
     load_impact_libraries(impact_lib_name);
 
