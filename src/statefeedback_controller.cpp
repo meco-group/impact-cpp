@@ -121,8 +121,15 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
             check_states();
             if (ctrl_enabled_)
             {
-                compute_control();
-                apply_control();
+                if (compute_control())
+                {
+                    apply_control();
+                }
+                else
+                {
+                    std::cerr << "CTRL - Control computation failed at iteration " << i << std::endl;
+                    apply_emergency_control();
+                }
             }
             log(i);
         },

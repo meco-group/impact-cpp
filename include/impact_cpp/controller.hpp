@@ -37,7 +37,7 @@ protected:
     RealtimeLoop rt_loop_;
 
     virtual void read_measurement();
-    virtual void compute_control() = 0;
+    virtual bool compute_control() = 0;
     virtual void apply_control();
     virtual void apply_emergency_control();
     virtual void apply_zero_control();

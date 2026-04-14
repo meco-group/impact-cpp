@@ -16,6 +16,7 @@ add_library(impact_cpp
     src/impact_mpc.cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp
+    src/output_feedback_controller.cpp
     src/state_estimator.cpp
     src/simulator.cpp
     src/io_base.cpp
@@ -26,6 +27,12 @@ add_library(impact_cpp
     src/mpc_logger.cpp
     src/ctrl_logger.cpp
 )
+
+# -----------------------------
+# EIGEN
+# -----------------------------
+find_package(Eigen3 REQUIRED)
+
 
 # -----------------------------
 # CASADI
@@ -42,11 +49,13 @@ target_include_directories(impact_cpp
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/impact_cpp>   # in-tree build
         $<INSTALL_INTERFACE:include>                             # after install
     PRIVATE
+        ${EIGEN3_INCLUDE_DIRS}
         ${CASADI_INCLUDE_DIR}
 )
 
 target_link_libraries(impact_cpp
     PUBLIC
+        Eigen3::Eigen
         ${CASADI_LIBRARY}
 )
 

@@ -72,13 +72,16 @@ void ImpactMPC::allocate_opt_vars()
     u_opt_.assign(nu_opt_, 0.0);
 }
 
-void ImpactMPC::compute_control()
+bool ImpactMPC::compute_control()
 {
     impact_.set(mpc_struct_, "x_current", IMPACT_ALL, IMPACT_EVERYWHERE, x_.data(), IMPACT_FULL);
 
     int flag = impact_.solve(mpc_struct_);
     if (flag)
+    {
         std::cout << "Solve error " << flag << std::endl;
+        return false;
+    }
 
     impact_.get(mpc_struct_, "u_opt", IMPACT_ALL, IMPACT_EVERYWHERE, u_opt_.data(), IMPACT_FULL);
     impact_.get(mpc_struct_, "x_opt", IMPACT_ALL, IMPACT_EVERYWHERE, x_opt_.data(), IMPACT_FULL);
@@ -86,6 +89,7 @@ void ImpactMPC::compute_control()
     std::copy(u_opt_.begin(), u_opt_.begin() + nu_, u_.begin());
 
     impact_.hotstart(mpc_struct_);
+    return true;
 }
 
 void ImpactMPC::apply_zero_control()

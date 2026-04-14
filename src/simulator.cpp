@@ -45,6 +45,10 @@ Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv,
 
 void Simulator::set_x0(std::vector<double> &x0)
 {
+    if (x0.size() != x_.size())
+    {
+        throw std::invalid_argument("Vector size mismatch in set_x0");
+    }
     copy(x0.begin(), x0.end(), x_.begin());
 }
 

@@ -24,6 +24,16 @@ void IOBase::run_IO_thread(bool rt_enable)
         std::cerr << "IO - Failed to start realtime loop!" << std::endl;
 }
 
+void IOBase::read_control()
+{
+    control_sv_.read_into(u_);
+}
+
+void IOBase::write_measurement()
+{
+    measurement_sv_.write(y_);
+}
+
 void IOBase::stop()
 {
     std::cout << "IO - Stopping IO thread." << std::endl;

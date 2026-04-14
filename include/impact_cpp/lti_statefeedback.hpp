@@ -29,7 +29,7 @@ protected:
     CtrlLogger logger_;
 
     // Override virtual functions
-    void compute_control() override;
+    bool compute_control() override;
     void log(int i) override;
 };
 

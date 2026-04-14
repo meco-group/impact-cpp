@@ -37,7 +37,7 @@ private:
     ImpactCodegenLib impactcg_;
 
     // Overrides
-    void compute_control() override;
+    bool compute_control() override;
     void apply_zero_control() override;
     void log(int i) override;
 

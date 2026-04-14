@@ -28,9 +28,10 @@ OpenLoopController::OpenLoopController(
     logger_.init("open_loop", nx, ny, nu, this->dt());
 }
 
-void OpenLoopController::compute_control()
+bool OpenLoopController::compute_control()
 {
     u_ = ol_seq_.next();
+    return true;
 }
 
 void OpenLoopController::log(int i)

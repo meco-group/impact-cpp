@@ -25,7 +25,7 @@ private:
     OpenLoopSequence ol_seq_;
     CtrlLogger logger_;
 
-    void compute_control() override;
+    bool compute_control() override;
     void log(int i) override;
 };
 

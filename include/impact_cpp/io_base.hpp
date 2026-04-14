@@ -30,10 +30,10 @@ protected:
     // **Must be implemented by the user**
     // Called in IO thread
     virtual void IO_prep() = 0;
-    virtual void read_control() = 0;
+    virtual void read_control();
+    virtual void write_measurement();
     virtual void write_control() = 0;
     virtual void read_measurement() = 0;
-    virtual void write_measurement() = 0;
     // Called once when stopping IO thread
     virtual void finish() = 0;
 };

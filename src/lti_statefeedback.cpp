@@ -36,7 +36,7 @@ LTIStateFeedback::LTIStateFeedback(
     logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata);
 }
 
-void LTIStateFeedback::compute_control()
+bool LTIStateFeedback::compute_control()
 {
     std::vector<double> xref = state_ref_sv_.read();
     for (int i = 0; i < nu_; ++i)
@@ -46,6 +46,8 @@ void LTIStateFeedback::compute_control()
             sum -= K_[i * nx_ + j] * (x_[j] - xref[j]);
         u_[i] = sum;
     }
+
+    return true;
 }
 
 void LTIStateFeedback::log(int i)

@@ -66,6 +66,23 @@ target_include_directories(double_integrator_state_estimation_example PRIVATE
 
 
 ############################################################
+# Double integrator output feedback example
+# ------------------------------------------------------
+add_executable(double_integrator_output_feedback_example
+    double_integrator/double_integrator_output_feedback.cpp
+)
+
+target_link_libraries(double_integrator_output_feedback_example
+    impact_cpp
+)
+
+target_include_directories(double_integrator_output_feedback_example PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+)
+############################################################
+
+
+############################################################
 # Bicycle example
 # ---------------
 add_executable(bicycle_example
