@@ -2,9 +2,10 @@
 #define OUTPUT_FEEDBACK_CONTROLLER_HPP
 
 #include <Eigen/Dense>
-#include <impact_cpp/controller.hpp>
-#include <impact_cpp/shared_vector.hpp>
-#include <impact_cpp/ctrl_logger.hpp>
+
+#include "controller.hpp"
+#include "shared_vector.hpp"
+#include "ctrl_logger.hpp"
 
 struct StateSpaceMatrices
 {

@@ -7,8 +7,8 @@
 #include <map>
 #include <Eigen/Dense>
 
-#include <impact_cpp/shared_vector.hpp>
-#include <impact_cpp/logging_utils.hpp>
+#include "shared_vector.hpp"
+#include "logging_utils.hpp"
 
 OutputFeedbackController::OutputFeedbackController(
     StateSpaceMatrices ssmatrices,
