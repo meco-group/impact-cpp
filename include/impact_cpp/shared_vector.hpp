@@ -9,6 +9,7 @@
 class SharedVector
 {
 public:
+    SharedVector() = default;
     explicit SharedVector(size_t n)
         : buf_{std::vector<double>(n), std::vector<double>(n)}, idx_(0) {}
     SharedVector(std::initializer_list<double> init)

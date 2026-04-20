@@ -6,6 +6,8 @@
 #include "shared_vector.hpp"
 #include "realtime_loop.hpp"
 
+static SharedVector dummy_sv;
+
 class IOBase
 {
 public:
@@ -13,6 +15,11 @@ public:
         : measurement_sv_(measurement_sv), control_sv_(control_sv),
           y_(measurement_sv.size(), 0.0), u_(control_sv.size(), 0.0),
           rt_loop_(cycle_ns) {}
+    IOBase(int cycle_ns = 100000)
+        : measurement_sv_(dummy_sv), control_sv_(dummy_sv),
+          y_(0.0), u_(0.0),
+          rt_loop_(cycle_ns) {}
+
     // Generic IO thread runner
     void run_IO_thread(bool rt_enable = false);
     void stop();
