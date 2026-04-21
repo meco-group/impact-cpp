@@ -17,6 +17,7 @@ build-docker-image:
       --context "$CI_PROJECT_DIR"
       --dockerfile "$CI_PROJECT_DIR/Dockerfile"
       --destination "$BUILD_ENV_IMAGE"
+      --skip-tls-verify
   rules:
     - if: $CI_PIPELINE_SOURCE
       changes:
