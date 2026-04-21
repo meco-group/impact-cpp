@@ -5,34 +5,27 @@ stages:
 variables:
   BUILD_ENV_IMAGE: $CI_REGISTRY_IMAGE/build-env:latest
 
-# -------------------------------------------------------
-# Rebuild the Docker image only when Dockerfile changes.
-# The image is pushed to the project's Container Registry
-# so that subsequent test jobs can pull it directly.
-# -------------------------------------------------------
 build-docker-image:
   stage: docker
-  image: docker:latest
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
-  services:
-    - docker:dind
-  before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
   script:
-    - docker build -t "$BUILD_ENV_IMAGE" .
-    - docker push "$BUILD_ENV_IMAGE"
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --destination "$BUILD_ENV_IMAGE"
+      --skip-tls-verify
   rules:
-    - changes:
+    - if: $CI_PIPELINE_SOURCE
+      changes:
         - Dockerfile
+      when: on_success
+    - when: manual
+      allow_failure: true
 
-# -------------------------------------------------------
-# Build and run unit tests.
-# Uses the pre-built image from the Container Registry.
-# Results are published as a JUnit report so GitLab shows
-# per-test pass/fail in the merge-request UI.
-# -------------------------------------------------------
 unit-tests:
   stage: test
   image: $BUILD_ENV_IMAGE
