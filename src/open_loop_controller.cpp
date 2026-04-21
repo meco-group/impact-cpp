@@ -1,6 +1,7 @@
 #include "open_loop_controller.hpp"
 
 #include <limits>
+#include <string>
 
 #include "estimator_base.hpp"
 #include "shared_vector.hpp"
@@ -13,7 +14,8 @@ OpenLoopController::OpenLoopController(
     EstimatorBase &state_estimator,
     size_t nx,
     double sampling_time_ns,
-    bool enable_logging)
+    bool enable_logging,
+    const std::string &log_prefix)
     : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
       ol_seq_(u_sequence, control_sv.size())
 {
@@ -25,7 +27,9 @@ OpenLoopController::OpenLoopController(
     u_.assign(nu, 0.0);
 
     logger_.enable(enable_logging);
-    logger_.init("open_loop", nx, ny, nu, this->dt());
+    std::string final_prefix = log_prefix.empty() ? std::string("open_loop") : log_prefix;
+
+    logger_.init(final_prefix, nx, ny, nu, this->dt());
 }
 
 bool OpenLoopController::compute_control()
