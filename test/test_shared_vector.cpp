@@ -55,11 +55,11 @@ TEST(SharedVector, ConcurrentWriteRead)
     sv.write({0.0});
 
     std::atomic<bool> done{false};
-    std::thread writer([&]() {
+    std::thread writer([&]()
+                       {
         for (int i = 0; i < 1000; ++i)
             sv.write({static_cast<double>(i)});
-        done = true;
-    });
+        done = true; });
 
     while (!done)
     {
