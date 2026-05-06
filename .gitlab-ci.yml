@@ -1,0 +1,43 @@
+stages:
+  - docker
+  - test
+
+variables:
+  BUILD_ENV_IMAGE: $CI_REGISTRY_IMAGE/build-env:latest
+
+build-docker-image:
+  stage: docker
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"auth\":\"$(printf "%s:%s" "$CI_REGISTRY_USER" "$CI_REGISTRY_PASSWORD" | base64 | tr -d '\n')\"}}}" > /kaniko/.docker/config.json
+    - /kaniko/executor
+      --context "$CI_PROJECT_DIR"
+      --dockerfile "$CI_PROJECT_DIR/Dockerfile"
+      --destination "$BUILD_ENV_IMAGE"
+      --skip-tls-verify
+  rules:
+    - if: $CI_PIPELINE_SOURCE
+      changes:
+        - Dockerfile
+      when: on_success
+    - when: manual
+      allow_failure: true
+
+unit-tests:
+  stage: test
+  image: $BUILD_ENV_IMAGE
+  script:
+    - mkdir -p build && cd build
+    - cmake -DBUILD_TESTS=ON -DBUILD_EXAMPLES=OFF ..
+    - make -j$(nproc) unit_tests
+    - ./test/unit_tests --gtest_output=xml:gtest_results.xml
+  artifacts:
+    when: always
+    reports:
+      junit: build/gtest_results.xml
+    paths:
+      - build/gtest_results.xml
+    expire_in: 1 week
