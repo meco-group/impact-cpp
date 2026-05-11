@@ -14,7 +14,8 @@ Controller::Controller(SharedVector &measurement_sv,
       ny_(measurement_sv.size()),
       nu_(control_sv.size()),
       y_(ny_, 0.0),
-      u_(nu_, 0.0)
+      u_(nu_, 0.0),
+      u_ff_(nu_, 0.0)
 {
 }
 
@@ -39,6 +40,12 @@ void Controller::run_ctrl_thread(bool rt_enable)
         std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;
 }
 
+void Controller::set_feedforward(SharedVector &u_ff_sv)
+{
+    u_ff_sv_ptr_ = &u_ff_sv;
+    u_ff_.assign(nu_, 0.0);
+}
+
 void Controller::read_measurement()
 {
     measurement_sv_.read_into(y_);
@@ -46,7 +53,18 @@ void Controller::read_measurement()
 
 void Controller::apply_control()
 {
-    control_sv_.write(u_);
+    if (u_ff_sv_ptr_)
+    {
+        u_ff_sv_ptr_->read_into(u_ff_);
+        std::vector<double> u_total(nu_);
+        for (size_t i = 0; i < nu_; i++)
+            u_total[i] = u_[i] + u_ff_[i];
+        control_sv_.write(u_total);
+    }
+    else
+    {
+        control_sv_.write(u_);
+    }
 }
 
 /*

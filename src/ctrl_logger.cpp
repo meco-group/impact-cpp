@@ -13,7 +13,8 @@ void CtrlLogger::init(
     const std::string &base_name,
     size_t nx, size_t ny, size_t nu,
     double dt,
-    const std::map<std::string, std::string> &metadata)
+    const std::map<std::string, std::string> &metadata,
+    size_t nu_ff)
 {
     if (!enabled_)
         return;
@@ -21,6 +22,7 @@ void CtrlLogger::init(
     nx_current_ = nx;
     ny_current_ = ny;
     nu_current_ = nu;
+    nuff_current_ = nu_ff;
 
     fs::path log_dir = fs::current_path() / "log";
     if (!fs::exists(log_dir))
@@ -58,6 +60,8 @@ void CtrlLogger::init(
         file_ << ",y_current_" << i;
     for (int i = 0; i < nu_current_; ++i)
         file_ << ",u_current_" << i;
+    for (int i = 0; i < nuff_current_; ++i)
+        file_ << ",u_ff_" << i;
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_ref_" << i;
     for (int i = 0; i < ny_current_; ++i)
@@ -85,6 +89,7 @@ void CtrlLogger::append_row(int timestep,
                             const std::vector<double> &x_current,
                             const std::vector<double> &y_current,
                             const std::vector<double> &u_current,
+                            const std::vector<double> &u_ff_current,
                             const std::vector<double> &x_ref,
                             const std::vector<double> &y_ref)
 {
@@ -94,27 +99,30 @@ void CtrlLogger::append_row(int timestep,
     file_ << timestep;
     file_ << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
-    {
         file_ << "," << v;
-    }
     for (double v : y_current)
-    {
         file_ << "," << v;
-    }
     for (double v : u_current)
-    {
         file_ << "," << v;
-    }
+    for (double v : u_ff_current)
+        file_ << "," << v;
     for (double v : x_ref)
-    {
         file_ << "," << v;
-    }
     for (double v : y_ref)
-    {
         file_ << "," << v;
-    }
 
     file_ << "\n";
+}
+
+void CtrlLogger::append_row(int timestep,
+                            bool ctrl_enabled,
+                            const std::vector<double> &x_current,
+                            const std::vector<double> &y_current,
+                            const std::vector<double> &u_current,
+                            const std::vector<double> &x_ref,
+                            const std::vector<double> &y_ref)
+{
+    append_row(timestep, ctrl_enabled, x_current, y_current, u_current, {}, x_ref, y_ref);
 }
 
 std::string CtrlLogger::filename() const
