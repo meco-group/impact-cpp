@@ -6,50 +6,73 @@
 
 QFilterDOB::QFilterDOB(
     SharedVector &measurement_sv,
-    SharedVector &u_applied_sv,
-    SharedVector &u_ff_sv,
-    StateSpaceMatrices q_ss,
-    StateSpaceMatrices l_ss,
+    SharedVector &u_fb_sv,
+    SharedVector &u_sv,
+    StateSpaceMatrices Fu_ss,
+    StateSpaceMatrices Fy_ss,
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix)
-    : DisturbanceObserverBase(measurement_sv, u_applied_sv, u_ff_sv, sampling_time_ns),
-      Aq_(std::move(q_ss.Ad)), Bq_(std::move(q_ss.Bd)),
-      Cq_(std::move(q_ss.Cd)), Dq_(std::move(q_ss.Dd)),
-      Al_(std::move(l_ss.Ad)), Bl_(std::move(l_ss.Bd)),
-      Cl_(std::move(l_ss.Cd)), Dl_(std::move(l_ss.Dd)),
-      xq_(Eigen::VectorXd::Zero(Aq_.rows())),
-      xl_(Eigen::VectorXd::Zero(Al_.rows())),
-      xq_std_(Aq_.rows(), 0.0),
-      xl_std_(Al_.rows(), 0.0)
+    : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, sampling_time_ns),
+      Au_(std::move(Fu_ss.Ad)), Bu_(std::move(Fu_ss.Bd)),
+      Cu_(std::move(Fu_ss.Cd)), Du_(std::move(Fu_ss.Dd)),
+      Ay_(std::move(Fy_ss.Ad)), By_(std::move(Fy_ss.Bd)),
+      Cy_(std::move(Fy_ss.Cd)), Dy_(std::move(Fy_ss.Dd)),
+      xu_e_(Eigen::VectorXd::Zero(Au_.rows())),
+      xy_e_(Eigen::VectorXd::Zero(Cy_.rows())),
+      xu_(Au_.rows(), 0.0),
+      xy_(Cy_.rows(), 0.0)
 {
     logger_.enable(enable_logging);
     std::string prefix = log_prefix.empty() ? "QFilterDOB" : log_prefix;
 
     std::map<std::string, std::string> metadata = {
-        {"Aq", matrix_to_string(Aq_)}, {"Bq", matrix_to_string(Bq_)}, {"Cq", matrix_to_string(Cq_)}, {"Dq", matrix_to_string(Dq_)}, {"Al", matrix_to_string(Al_)}, {"Bl", matrix_to_string(Bl_)}, {"Cl", matrix_to_string(Cl_)}, {"Dl", matrix_to_string(Dl_)}};
+        {"Au", matrix_to_string(Au_)}, {"Bu", matrix_to_string(Bu_)}, {"Cu", matrix_to_string(Cu_)}, {"Du", matrix_to_string(Du_)}, {"Ay", matrix_to_string(Ay_)}, {"By", matrix_to_string(By_)}, {"Cy", matrix_to_string(Cy_)}, {"Dy", matrix_to_string(Dy_)}};
 
-    size_t nx_log = xq_.size() + xl_.size();
+    size_t nx_log = xu_.size() + xy_.size();
     logger_.init(prefix, nx_log, ny_, nu_, this->dt(), metadata);
 }
 
 bool QFilterDOB::compute_control()
 {
-    Eigen::VectorXd u_e = Eigen::Map<Eigen::VectorXd>(u_applied_.data(), u_applied_.size());
+    /*
+    R. Oboe, “How disturbance observer changed my life,” in 2018 IEEE 15th International Workshop on Advanced Motion Control (AMC), Tokyo: IEEE, Mar. 2018, pp. 13–20. doi: 10.1109/AMC.2019.8371055.
+
+    u_applied = 1 / (1 - Q) * (u - Q * P^-1 * y)
+              = 1 / (1 - Q) * u - Q / (1 - Q) * P^-1 * y
+               |-----------|     |------------------|
+                      |                    |
+               =     F_u     * u +        F_y         * y
+
+    Q: Q-filter (low-pass filter that determines the DOB bandwidth)
+    F_u: input filter applied to the feedback control command
+    F_y: output filter applied to the plant output measurement
+    */
+
+    Eigen::VectorXd u_fb_e = Eigen::Map<Eigen::VectorXd>(u_fb_.data(), u_fb_.size());
     Eigen::VectorXd y_e = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_);
 
-    // Q(z) * u_applied
-    Eigen::VectorXd q_out = Cq_ * xq_ + Dq_ * u_e;
-    xq_ = Aq_ * xq_ + Bq_ * u_e;
+    // print the sizes of matrices and vectors to check compatibility
+    // std::cout << "Au: " << Au_.rows() << "x" << Au_.cols() << ", Bu: " << Bu_.rows() << "x" << Bu_.cols() << ", Cu: " << Cu_.rows() << "x" << Cu_.cols() << ", Du: " << Du_.rows() << "x" << Du_.cols() << std::endl;
+    // std::cout << "Ay: " << Ay_.rows() << "x" << Ay_.cols() << ", By: " << By_.rows() << "x" << By_.cols() << ", Cy: " << Cy_.rows() << "x" << Cy_.cols() << ", Dy: " << Dy_.rows() << "x" << Dy_.cols() << std::endl;
+    // std::cout << "u_fb_e size: " << u_fb_e.size() << ", y_e size: " << y_e.size() << std::endl;
+    // std::cout << "xu_e size: " << xu_e_.size() << ", xy_e size: " << xy_e_.size() << std::endl;
 
-    // L(z) * y  where L(z) = Q(z) * P_n^{-1}(z)
-    Eigen::VectorXd l_out = Cl_ * xl_ + Dl_ * y_e;
-    xl_ = Al_ * xl_ + Bl_ * y_e;
+    // Input filter
+    Eigen::VectorXd Fu_out = Cu_ * xu_e_ + Du_ * u_fb_e;
+    xu_e_ = Au_ * xu_e_ + Bu_ * u_fb_e;
 
-    Eigen::VectorXd::Map(u_.data(), nu_) = q_out - l_out;
+    // Output filter
+    Eigen::VectorXd Fy_out = Cy_ * xy_e_ + Dy_ * y_e;
+    xy_e_ = Ay_ * xy_e_ + By_ * y_e;
 
-    Eigen::VectorXd::Map(xq_std_.data(), xq_.size()) = xq_;
-    Eigen::VectorXd::Map(xl_std_.data(), xl_.size()) = xl_;
+    // DOB output = Fu * u_fb + Fy * y
+    Eigen::VectorXd u_total = Fu_out + Fy_out;
+    Eigen::VectorXd::Map(u_.data(), nu_) = u_total;
+
+    // Store the internal filter state
+    Eigen::VectorXd::Map(xu_.data(), xu_e_.size()) = xu_e_;
+    Eigen::VectorXd::Map(xy_.data(), xy_e_.size()) = xy_e_;
 
     return true;
 }
@@ -60,8 +83,8 @@ void QFilterDOB::log(int i)
         return;
 
     std::vector<double> x_log;
-    x_log.insert(x_log.end(), xq_std_.begin(), xq_std_.end());
-    x_log.insert(x_log.end(), xl_std_.begin(), xl_std_.end());
+    x_log.insert(x_log.end(), xu_.begin(), xu_.end());
+    x_log.insert(x_log.end(), xy_.begin(), xy_.end());
 
     size_t nx_log = x_log.size();
     std::vector<double> xref_nan(nx_log, std::numeric_limits<double>::quiet_NaN());

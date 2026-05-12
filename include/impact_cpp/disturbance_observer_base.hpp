@@ -16,15 +16,15 @@ class DisturbanceObserverBase : public Controller
 {
 public:
     DisturbanceObserverBase(SharedVector &measurement_sv,
-                            SharedVector &u_applied_sv,
-                            SharedVector &u_ff_sv,
+                            SharedVector &u_fb_sv,
+                            SharedVector &u_sv,
                             double sampling_time_ns);
 
     virtual ~DisturbanceObserverBase() = default;
 
 protected:
-    SharedVector &u_applied_sv_;
-    std::vector<double> u_applied_;
+    SharedVector &u_fb_sv_;
+    std::vector<double> u_fb_;
 
     // Reads both y (measurement_sv_) and u_applied (u_applied_sv_).
     void read_measurement() override;
