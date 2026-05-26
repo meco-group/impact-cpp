@@ -16,9 +16,11 @@ public:
         SharedVector &state_ref_sv,
         EstimatorBase &state_estimator,
         size_t nx,
+        size_t nu,
         double sampling_time_ns,
         bool enable_logging = false,
-        const std::string &log_prefix = "");
+        const std::string &log_prefix = "",
+        std::map<std::string, std::string> metadata = {});
 
     ~LTIStateFeedback() {};
 

@@ -15,11 +15,12 @@ OutputFeedbackController::OutputFeedbackController(
     SharedVector &measurement_sv,
     SharedVector &control_sv,
     SharedVector &output_ref_sv,
+    size_t nu,
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix,
     const std::map<std::string, double> &extra_metadata)
-    : Controller(measurement_sv, control_sv, sampling_time_ns),
+    : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       output_ref_sv_(output_ref_sv),
       Ad_(std::move(ssmatrices.Ad)),
       Bd_(std::move(ssmatrices.Bd)),

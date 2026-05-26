@@ -2,6 +2,8 @@
 #define CONTROLLER_HPP
 
 #include <vector>
+#include <functional>
+
 #include "realtime_loop.hpp"
 #include "shared_vector.hpp"
 #include "state_estimator.hpp"
@@ -12,11 +14,14 @@ class Controller
 public:
     Controller(SharedVector &measurement_sv,
                SharedVector &control_sv,
+               size_t nu,
                double sampling_time_ns);
     virtual ~Controller() = default;
 
     const std::vector<double> u() const { return u_; }
     double dt() const { return rt_loop_.cycle_sec(); }
+
+    void set_control_mapping(std::vector<std::function<double()>> control_mapping);
 
     void enable() { ctrl_enabled_ = true; }
     void disable() { ctrl_enabled_ = false; }
@@ -25,16 +30,24 @@ public:
 
 protected:
     bool ctrl_enabled_;
+    bool manual_mapping_enabled_;
+    std::vector<std::function<double()>> control_mapping_;
+
     SharedVector &measurement_sv_;
     SharedVector &control_sv_;
 
     size_t ny_;
     size_t nu_;
+    size_t nu_cmd_;
 
     std::vector<double> y_;
-    std::vector<double> u_;
+    std::vector<double> u_;     // model control input
+    std::vector<double> u_cmd_; // control input applied to hardware (can be mapped)
 
     RealtimeLoop rt_loop_;
+
+    bool pre_thread_checks();
+    void map_control();
 
     virtual void read_measurement();
     virtual bool compute_control() = 0;

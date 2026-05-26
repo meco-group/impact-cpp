@@ -19,10 +19,11 @@ ImpactMPC::ImpactMPC(
     SharedVector &control_sv,
     EstimatorBase &state_estimator,
     size_t nx,
+    size_t nu,
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix)
-    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns)
+    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, nu, sampling_time_ns)
 {
     load_impact_libraries(impact_lib_name);
 
