@@ -10,11 +10,13 @@ StateFeedbackController::StateFeedbackController(SharedVector &measurement_sv,
                                                  SharedVector &control_sv,
                                                  EstimatorBase &state_estimator,
                                                  size_t nx,
+                                                 size_t nu,
                                                  double sampling_time_ns)
-    : Controller(measurement_sv, control_sv, sampling_time_ns),
+    : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       state_estimator_(state_estimator),
       nx_(nx),
-      x_(nx_, 0.0)
+      x_(nx_, 0.0),
+      allow_self_enable_(false)
 {
     double inf = std::numeric_limits<double>::infinity();
     x_lb_.assign(nx_, -inf);
@@ -22,6 +24,11 @@ StateFeedbackController::StateFeedbackController(SharedVector &measurement_sv,
     x_dz_lb_.assign(nx_, inf);
     x_dz_ub_.assign(nx_, inf);
     deadzone_condition_mode_ = ConditionMode::ALL;
+}
+
+void StateFeedbackController::allow_self_enable(bool allow)
+{
+    allow_self_enable_ = allow;
 }
 
 void StateFeedbackController::set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub)
@@ -107,12 +114,19 @@ void StateFeedbackController::check_states()
         return;
     if (check_deadzone())
         return;
-    this->enable();
+    if (allow_self_enable_)
+        this->enable();
 }
 
 void StateFeedbackController::run_ctrl_thread(bool rt_enable)
 {
     std::cout << "CTRL - Start control thread." << std::endl;
+    if (!pre_thread_checks())
+    {
+        std::cerr << "CTRL - Realtime loop start check failed." << std::endl;
+        return;
+    }
+
     bool ok = rt_loop_.start(
         [this](int i, double dt)
         {
@@ -123,6 +137,7 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
             {
                 if (compute_control())
                 {
+                    map_control();
                     apply_control();
                 }
                 else

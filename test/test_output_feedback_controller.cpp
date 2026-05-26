@@ -43,7 +43,7 @@ static StateSpaceMatrices make_integrator_ss()
 TEST(OutputFeedbackController, DirectFeedthrough_ZeroY_UEqualsYref)
 {
     SharedVector meas{0.0}, ctrl{0.0}, yref{2.0};
-    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1000000.0);
+    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1, 1000000.0);
 
     c.do_compute();
     // u = Dd*(yref - y_) = 1*(2 - 0) = 2
@@ -53,7 +53,7 @@ TEST(OutputFeedbackController, DirectFeedthrough_ZeroY_UEqualsYref)
 TEST(OutputFeedbackController, DirectFeedthrough_ZeroError_ZeroControl)
 {
     SharedVector meas{0.0}, ctrl{0.0}, yref{0.0};
-    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1000000.0);
+    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1, 1000000.0);
 
     c.do_compute();
     EXPECT_DOUBLE_EQ(c.u()[0], 0.0);
@@ -62,7 +62,7 @@ TEST(OutputFeedbackController, DirectFeedthrough_ZeroError_ZeroControl)
 TEST(OutputFeedbackController, DirectFeedthrough_NegativeRef_NegativeControl)
 {
     SharedVector meas{0.0}, ctrl{0.0}, yref{-3.0};
-    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1000000.0);
+    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1, 1000000.0);
 
     c.do_compute();
     EXPECT_DOUBLE_EQ(c.u()[0], -3.0);
@@ -74,7 +74,7 @@ TEST(OutputFeedbackController, DirectFeedthrough_NegativeRef_NegativeControl)
 TEST(OutputFeedbackController, Integrator_StateAccumulates)
 {
     SharedVector meas{0.0}, ctrl{0.0}, yref{1.0};
-    TestOFB c(make_integrator_ss(), meas, ctrl, yref, 1000000.0);
+    TestOFB c(make_integrator_ss(), meas, ctrl, yref, 1, 1000000.0);
 
     EXPECT_DOUBLE_EQ(c.get_state()[0], 0.0);
 
@@ -91,7 +91,7 @@ TEST(OutputFeedbackController, Integrator_StateAccumulates)
 TEST(OutputFeedbackController, ComputeControlReturnsTrue)
 {
     SharedVector meas{0.0}, ctrl{0.0}, yref{0.0};
-    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1000000.0);
+    TestOFB c(make_direct_ss(), meas, ctrl, yref, 1, 1000000.0);
     EXPECT_TRUE(c.do_compute());
 }
 
@@ -109,7 +109,7 @@ TEST(OutputFeedbackController, TwoDimensionalState)
     ss.Dd = Eigen::MatrixXd::Zero(1, 1);
 
     SharedVector meas{0.0}, ctrl{0.0}, yref{1.0};
-    TestOFB c(ss, meas, ctrl, yref, 1000000.0);
+    TestOFB c(ss, meas, ctrl, yref, 1, 1000000.0);
 
     // Step 1: x=[0,0], u = Cd*x + Dd*e = 1*[0+0] = 0
     c.do_compute();

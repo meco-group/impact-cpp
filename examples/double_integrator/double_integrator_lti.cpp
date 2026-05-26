@@ -67,6 +67,7 @@ int main()
         state_ref,
         state_estimator,
         model.nx,
+        model.nu,
         dt * NS_PER_SEC,
         ENABLE_LOGGING);
 

@@ -62,7 +62,7 @@ int main()
         .Cd = (Eigen::MatrixXd(1, 2) << -12.56191666, 12.56191739).finished(),
         .Dd = (Eigen::MatrixXd(1, 1) << 73.09094564).finished()};
 
-    OutputFeedbackController controller(controller_ss, measurement, control_input, yref, dt_ctrl * NS_PER_SEC, ENABLE_LOGGING);
+    OutputFeedbackController controller(controller_ss, measurement, control_input, yref, 1, dt_ctrl * NS_PER_SEC, ENABLE_LOGGING);
 
     simulator.run_sim_thread(rt_enable);
     controller.run_ctrl_thread(rt_enable);

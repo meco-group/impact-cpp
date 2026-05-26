@@ -19,6 +19,7 @@ public:
         SharedVector &control_sv,
         EstimatorBase &state_estimator,
         size_t nx,
+        size_t nu,
         double sampling_time_ns,
         bool enable_logging = false,
         const std::string &log_prefix = "");

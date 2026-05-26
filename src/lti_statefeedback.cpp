@@ -21,10 +21,12 @@ LTIStateFeedback::LTIStateFeedback(
     SharedVector &state_ref_sv,
     EstimatorBase &state_estimator,
     size_t nx,
+    size_t nu,
     double sampling_time_ns,
     bool enable_logging,
-    const std::string &log_prefix)
-    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, sampling_time_ns),
+    const std::string &log_prefix,
+    std::map<std::string, std::string> metadata)
+    : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, nu, sampling_time_ns),
       K_(std::move(K)), state_ref_sv_(state_ref_sv)
 {
     vector<double> xhat = state_estimator.xhat();
@@ -32,7 +34,9 @@ LTIStateFeedback::LTIStateFeedback(
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("LTI") : log_prefix;
 
-    std::map<std::string, std::string> metadata = {{"K", vector_to_string(K_)}};
+    if (metadata.empty())
+        metadata = {{"K", vector_to_string(K_)}};
+
     logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata);
 }
 

@@ -24,7 +24,7 @@ protected:
     SharedVector ref{0.0};
     FullStateFeedbackEstimator est{1};
     // K = {2.0}, nx = 1
-    TestLTI controller{{2.0}, meas, ctrl, ref, est, 1, 1000000.0};
+    TestLTI controller{{2.0}, meas, ctrl, ref, est, 1, 1, 1000000.0};
 };
 
 TEST_F(LTITest, ZeroError_ZeroControl)
@@ -66,7 +66,7 @@ TEST_F(LTITest, UnitGain_UnitError_UnitControl)
 {
     SharedVector m{0.0}, c{0.0}, r{0.0};
     FullStateFeedbackEstimator e(1);
-    TestLTI ctrl{{1.0}, m, c, r, e, 1, 1000000.0};
+    TestLTI ctrl{{1.0}, m, c, r, e, 1, 1, 1000000.0};
 
     ctrl.set_x({1.0});
     r.write({0.0});
@@ -85,7 +85,7 @@ TEST(LTIStateFeedbackMultiInput, TwoByTwo)
     SharedVector ctrl{0.0, 0.0};
     SharedVector ref{0.0, 0.0};
     FullStateFeedbackEstimator est(2);
-    TestLTI controller{{1.0, 0.0, 0.0, 1.0}, meas, ctrl, ref, est, 2, 1000000.0};
+    TestLTI controller{{1.0, 0.0, 0.0, 1.0}, meas, ctrl, ref, est, 2, 2, 1000000.0};
 
     controller.set_x({2.0, 3.0});
     ref.write({0.0, 0.0});

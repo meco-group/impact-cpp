@@ -27,6 +27,7 @@ public:
                              SharedVector &measurement_sv,
                              SharedVector &control_sv,
                              SharedVector &output_ref_sv,
+                             size_t nu,
                              double sampling_time_ns,
                              bool enable_logging = false,
                              const std::string &log_prefix = "",
