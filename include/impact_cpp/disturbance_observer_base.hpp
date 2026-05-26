@@ -18,6 +18,7 @@ public:
     DisturbanceObserverBase(SharedVector &measurement_sv,
                             SharedVector &u_fb_sv,
                             SharedVector &u_sv,
+                            size_t nu,
                             double sampling_time_ns);
 
     virtual ~DisturbanceObserverBase() = default;

@@ -32,14 +32,6 @@ void Controller::set_control_mapping(std::vector<std::function<double()>> contro
     manual_mapping_enabled_ = true;
 }
 
-void Controller::set_control_mapping(std::vector<std::function<double()>> control_mapping)
-{
-    assert(nu_cmd_ == control_mapping.size() && "control mapping size does not match the provided Control shared vector size.");
-
-    control_mapping_ = std::move(control_mapping);
-    manual_mapping_enabled_ = true;
-}
-
 void Controller::run_ctrl_thread(bool rt_enable)
 {
     std::cout << "CTRL - Start control thread." << std::endl;

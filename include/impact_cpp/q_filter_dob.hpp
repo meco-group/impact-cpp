@@ -14,6 +14,7 @@ public:
     QFilterDOB(SharedVector &measurement_sv,
                SharedVector &u_fb_sv,
                SharedVector &u_sv,
+               size_t nu,
                StateSpaceMatrices Fu_ss,
                StateSpaceMatrices Fy_ss,
                double sampling_time_ns,
