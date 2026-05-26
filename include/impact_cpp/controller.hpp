@@ -20,6 +20,7 @@ public:
 
     void enable() { ctrl_enabled_ = true; }
     void disable() { ctrl_enabled_ = false; }
+    void set_feedforward(SharedVector &u_ff_sv);
     virtual void run_ctrl_thread(bool rt_enable = false);
     void stop();
 
@@ -33,6 +34,9 @@ protected:
 
     std::vector<double> y_;
     std::vector<double> u_;
+
+    SharedVector *u_ff_sv_ptr_ = nullptr;
+    std::vector<double> u_ff_;
 
     RealtimeLoop rt_loop_;
 

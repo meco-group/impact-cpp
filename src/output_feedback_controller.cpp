@@ -48,7 +48,7 @@ OutputFeedbackController::OutputFeedbackController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_);
 }
 
 bool OutputFeedbackController::compute_control()
@@ -72,6 +72,6 @@ void OutputFeedbackController::log(int i)
     {
         std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
 
-        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref_nan, yref);
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, u_ff_, xref_nan, yref);
     }
 }
