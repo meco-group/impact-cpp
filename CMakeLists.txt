@@ -29,6 +29,7 @@ add_library(impact_cpp
     src/disturbance_observer_base.cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp
+    src/ekf_cogging_dob.cpp
 )
 
 # -----------------------------
