@@ -30,7 +30,7 @@ add_library(impact_cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp
     src/ekf_cogging_dob.cpp
-    src/ekf_cogging_const_dob.cpp
+    src/ekf_cogging_offset_dob.cpp
 )
 
 # -----------------------------

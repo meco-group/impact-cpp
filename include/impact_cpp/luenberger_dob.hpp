@@ -39,7 +39,7 @@ public:
                   const Eigen::MatrixXd &B_aug,
                   const Eigen::MatrixXd &C_aug,
                   const Eigen::MatrixXd &L,
-                  size_t nd,
+                  const Eigen::MatrixXd &C_d,
                   double sampling_time_ns,
                   bool enable_logging = false,
                   const std::string &log_prefix = "");
@@ -51,9 +51,8 @@ protected:
     void log(int i) override;
 
 private:
-    Eigen::MatrixXd A_aug_, B_aug_, C_aug_, L_;
+    Eigen::MatrixXd A_aug_, B_aug_, C_aug_, L_, C_d_;
     Eigen::VectorXd x_hat_;
-    size_t nd_;
 
     std::vector<double> x_log_;
 

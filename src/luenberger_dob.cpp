@@ -13,14 +13,13 @@ LuenbergerDOB::LuenbergerDOB(
     const Eigen::MatrixXd &B_aug,
     const Eigen::MatrixXd &C_aug,
     const Eigen::MatrixXd &L,
-    size_t nd,
+    const Eigen::MatrixXd &C_d,
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
       A_aug_(A_aug), B_aug_(B_aug), C_aug_(C_aug), L_(L),
       x_hat_(Eigen::VectorXd::Zero(A_aug.rows())),
-      nd_(nd),
       x_log_(A_aug.rows(), 0.0)
 {
     logger_.enable(enable_logging);
@@ -31,7 +30,7 @@ LuenbergerDOB::LuenbergerDOB(
         {"B_aug", matrix_to_string(B_aug_)},
         {"C_aug", matrix_to_string(C_aug_)},
         {"L", matrix_to_string(L_)},
-        {"nd", std::to_string(nd_)}};
+        {"C_d", matrix_to_string(C_d_)}};
 
     logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata);
 }
@@ -45,7 +44,7 @@ bool LuenbergerDOB::compute_control()
     Eigen::VectorXd innovation = y_e - C_aug_ * x_hat_;
 
     // Extract disturbance estimate from current state before propagating
-    Eigen::VectorXd d_hat = x_hat_.tail(nd_);
+    Eigen::VectorXd d_hat = C_d_ * x_hat_;
 
     // Total control: cancel estimated disturbance
     Eigen::VectorXd u_total = u_fb_e - d_hat;
