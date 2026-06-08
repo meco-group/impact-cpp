@@ -16,9 +16,9 @@ StateEstimator::StateEstimator(
       innov_(model.ny, 0.0)
 {
     xhat_.assign(model.nx, 0.0);
-    F_ = init_rk4(model.f, dt, model.nx, model.nu);
+    F_ = init_rk4(model.f, dt, model.nx, model.nu, 0);
 
-    F_arg_numeric_ = {&xhat_[0], &u_[0]};
+    F_arg_numeric_ = {&xhat_[0], &u_[0], 0};
     F_res_numeric_ = {&xnext_[0]};
 
     h_arg_numeric_ = {&xhat_[0]};

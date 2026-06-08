@@ -6,7 +6,7 @@
 #include "shared_vector.hpp"
 #include "realtime_loop.hpp"
 
-static SharedVector dummy_sv;
+inline SharedVector dummy_sv;
 
 class IOBase
 {

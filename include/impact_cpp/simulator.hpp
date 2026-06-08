@@ -12,7 +12,9 @@
 #define NSEC_PER_SEC 1000000000
 #endif
 
-casadi::Function init_rk4(const casadi::Function &f, const double &dt, const int &nx, const int &nu);
+inline SharedVector dummy_sv;
+
+casadi::Function init_rk4(const casadi::Function &f, const double &dt, const int &nx, const int &nu, const int &nd);
 
 struct SimulationModel
 {
@@ -21,12 +23,14 @@ struct SimulationModel
     size_t nx;
     size_t ny;
     size_t nu;
+    size_t nd;
 };
 
 class Simulator
 {
 public:
     Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, double sampling_time_ns = CYCLE_NS_SIM);
+    Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, SharedVector &disturbance_sv, double sampling_time_ns = CYCLE_NS_SIM);
     void set_x0(std::vector<double> &x0);
     std::vector<double> x();
     std::vector<double> u();
@@ -36,9 +40,11 @@ public:
 private:
     SharedVector &control_sv_;
     SharedVector &measurement_sv_;
+    SharedVector &disturbance_sv_;
     std::vector<double> x_;
     std::vector<double> y_;
     std::vector<double> u_;
+    std::vector<double> d_;
     std::vector<double> xnext_;
     const SimulationModel &model_;
     casadi::Function F;
@@ -49,6 +55,7 @@ private:
 
     void init_discrete_system_dynamics(const SimulationModel &model);
     void read_control();
+    void read_disturbance();
     void simulate_dynamics();
     void do_measurement();
 
