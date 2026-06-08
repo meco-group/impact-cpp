@@ -19,10 +19,10 @@ QFilterDOB::QFilterDOB(
       Cu_(std::move(Fu_ss.Cd)), Du_(std::move(Fu_ss.Dd)),
       Ay_(std::move(Fy_ss.Ad)), By_(std::move(Fy_ss.Bd)),
       Cy_(std::move(Fy_ss.Cd)), Dy_(std::move(Fy_ss.Dd)),
-      xu_e_(Eigen::VectorXd::Zero(Au_.rows())),
-      xy_e_(Eigen::VectorXd::Zero(Cy_.rows())),
-      xu_(Au_.rows(), 0.0),
-      xy_(Cy_.rows(), 0.0)
+      xu_e_(Eigen::VectorXd::Zero(Au_.cols())),
+      xy_e_(Eigen::VectorXd::Zero(Ay_.cols())),
+      xu_(Au_.cols(), 0.0),
+      xy_(Ay_.cols(), 0.0)
 {
     logger_.enable(enable_logging);
     std::string prefix = log_prefix.empty() ? "QFilterDOB" : log_prefix;

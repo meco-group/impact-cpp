@@ -6,7 +6,7 @@
 #include "shared_vector.hpp"
 #include "realtime_loop.hpp"
 
-inline SharedVector dummy_sv;
+inline SharedVector io_dummy_sv;
 
 class IOBase
 {
@@ -16,7 +16,7 @@ public:
           y_(measurement_sv.size(), 0.0), u_(control_sv.size(), 0.0),
           rt_loop_(cycle_ns) {}
     IOBase(int cycle_ns = 100000)
-        : measurement_sv_(dummy_sv), control_sv_(dummy_sv),
+        : measurement_sv_(io_dummy_sv), control_sv_(io_dummy_sv),
           y_(0.0), u_(0.0),
           rt_loop_(cycle_ns) {}
 

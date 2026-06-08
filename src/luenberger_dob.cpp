@@ -18,7 +18,7 @@ LuenbergerDOB::LuenbergerDOB(
     bool enable_logging,
     const std::string &log_prefix)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
-      A_aug_(A_aug), B_aug_(B_aug), C_aug_(C_aug), L_(L),
+      A_aug_(A_aug), B_aug_(B_aug), C_aug_(C_aug), L_(L), C_d_(C_d),
       x_hat_(Eigen::VectorXd::Zero(A_aug.rows())),
       x_log_(A_aug.rows(), 0.0)
 {

@@ -12,7 +12,7 @@
 #define NSEC_PER_SEC 1000000000
 #endif
 
-inline SharedVector dummy_sv;
+inline SharedVector sim_dummy_sv;
 
 casadi::Function init_rk4(const casadi::Function &f, const double &dt, const int &nx, const int &nu, const int &nd);
 

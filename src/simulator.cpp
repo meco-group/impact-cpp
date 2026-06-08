@@ -28,7 +28,7 @@ Function init_rk4(const Function &f, const double &dt, const int &nx, const int 
 };
 
 Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, double sampling_time_ns)
-    : rt_loop_(sampling_time_ns), measurement_sv_(measurement_sv), control_sv_(control_sv), disturbance_sv_(dummy_sv), model_(model)
+    : rt_loop_(sampling_time_ns), measurement_sv_(measurement_sv), control_sv_(control_sv), disturbance_sv_(sim_dummy_sv), model_(model)
 {
     dt_sec_ = sampling_time_ns / NSEC_PER_SEC;
     init_discrete_system_dynamics(model);
