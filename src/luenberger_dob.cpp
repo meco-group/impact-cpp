@@ -51,7 +51,7 @@ bool LuenbergerDOB::compute_control()
     Eigen::VectorXd::Map(u_.data(), nu_) = u_total;
 
     // Propagate observer to next step
-    x_hat_ = A_aug_ * x_hat_ + B_aug_ * u_fb_e + L_ * innovation;
+    x_hat_ = A_aug_ * x_hat_ + B_aug_ * u_total + L_ * innovation;
 
     // Store state for logging
     Eigen::VectorXd::Map(x_log_.data(), x_hat_.size()) = x_hat_;
