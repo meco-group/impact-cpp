@@ -4,6 +4,7 @@
 #include <functional>
 #include <ctime>
 #include <iostream>
+#include <string>
 
 class RealtimeLoop
 {
@@ -11,7 +12,7 @@ public:
     using LoopFunc = std::function<void(int iteration, double dt)>;
 
     RealtimeLoop();
-    explicit RealtimeLoop(long cycle_ns);
+    explicit RealtimeLoop(long cycle_ns, const std::string name = "RealtimeLoop");
     ~RealtimeLoop();
 
     bool start(LoopFunc loop_func, int priority = 80, bool rt_enable = false);
@@ -19,6 +20,7 @@ public:
     double cycle_sec() const;
 
 private:
+    std::string name_;
     pthread_t thread_;
     bool thread_created_;
     long cycle_ns_;

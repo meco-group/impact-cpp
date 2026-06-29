@@ -52,8 +52,10 @@ bool StateFeedbackController::check_state_bounds()
     }
     if (violation)
     {
+        // std::cout << "Violated state bounds, disabling." << std::endl;
         this->disable();
-        apply_emergency_control();
+        u_.assign(nu_, 0.0);
+        // apply_emergency_control();
     }
     return violation;
 }
@@ -102,8 +104,10 @@ bool StateFeedbackController::check_deadzone()
 
     if (is_inside_deadzone)
     {
+        // std::cout << "Entered deadzone, disabling." << std::endl;
         this->disable();
-        apply_zero_control();
+        u_.assign(nu_, 0.0);
+        // apply_zero_control();
     }
     return is_inside_deadzone;
 }
@@ -135,8 +139,10 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
             check_states();
             if (ctrl_enabled_)
             {
+                u_.assign(nu_, 0.0);
                 if (compute_control())
                 {
+                    apply_feedforward();
                     map_control();
                     apply_control();
                 }
