@@ -20,15 +20,17 @@ SimulationModel simulation_model()
     size_t nx = 2;
     size_t ny = 1;
     size_t nu = 1;
+    size_t nd = 0;
     MX x = MX::sym("x", nx);
     MX u = MX::sym("u", nu);
+    MX d = MX::sym("d", nd);
 
     MX rhs = vertcat(x(1), u); // introduce some plant-model mismatch
 
-    Function f = Function("f", {x, u}, {rhs});
+    Function f = Function("f", {x, u, d}, {rhs});
     Function h = Function("h", {x}, {x(0)});
 
-    return {f, h, nx, ny, nu};
+    return {f, h, nx, ny, nu, nd};
 }
 
 std::vector<double> make_u_sequence(double dt, double T, double amplitude, int repeats)

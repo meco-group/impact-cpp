@@ -20,9 +20,11 @@ SimulationModel simulation_model()
     size_t nx = 5;
     size_t ny = 5;
     size_t nu = 2;
+    size_t nd = 0;
     MX x = MX::sym("x", nx);
     MX u = MX::sym("u", nu);
-
+    MX d = MX::sym("d", nd);
+    
     double L = 3.0;
 
     MX rhs = vertcat(x(3) * cos(x(2)),     // pxdot
@@ -31,10 +33,10 @@ SimulationModel simulation_model()
                      u(0),                 // vdot
                      u(1));                // deltadot
 
-    Function f = Function("f", {x, u}, {rhs});
+    Function f = Function("f", {x, u, d}, {rhs});
     Function h = Function("h", {x}, {x});
 
-    return {f, h, nx, ny, nu};
+    return {f, h, nx, ny, nu, nd};
 }
 
 int main()
