@@ -46,7 +46,9 @@ void Controller::run_ctrl_thread(bool rt_enable)
             read_measurement();
             if (ctrl_enabled_)
             {
+                u_.assign(nu_, 0.0);
                 compute_control();
+                apply_feedforward();
                 map_control();
                 apply_control();
             }
@@ -83,6 +85,18 @@ void Controller::read_measurement()
     measurement_sv_.read_into(y_);
 }
 
+void Controller::apply_feedforward()
+{
+    if (u_ff_sv_ptr_)
+    {
+        u_ff_sv_ptr_->read_into(u_ff_);
+        for (size_t i = 0; i < nu_; ++i)
+        {
+            u_[i] += u_ff_[i];
+        }
+    }
+}
+
 void Controller::map_control()
 {
     if (manual_mapping_enabled_)
@@ -100,18 +114,7 @@ void Controller::map_control()
 
 void Controller::apply_control()
 {
-    if (u_ff_sv_ptr_)
-    {
-        u_ff_sv_ptr_->read_into(u_ff_);
-        std::vector<double> u_total(nu_);
-        for (size_t i = 0; i < nu_; i++)
-            u_total[i] = u_[i] + u_ff_[i];
-        control_sv_.write(u_total);
-    }
-    else
-    {
-        control_sv_.write(u_);
-    }
+    control_sv_.write(u_cmd_);
 }
 
 /*
