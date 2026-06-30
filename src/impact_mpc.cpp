@@ -96,6 +96,7 @@ bool ImpactMPC::compute_control()
 void ImpactMPC::apply_zero_control()
 {
     std::fill(u_.begin(), u_.end(), 0.0);
+    std::fill(u_cmd_.begin(), u_cmd_.end(), 0.0);
 
     std::fill(u_opt_.begin(), u_opt_.end(), 0.0);
     std::fill(x_opt_.begin(), x_opt_.end(), 0.0);
