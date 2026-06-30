@@ -22,6 +22,7 @@ public:
     const std::vector<double> x() const { return x_; }
 
     void allow_self_enable(bool allow = true);
+    void emergency_control_on_disable(bool zeros_on_disable = true);
     void set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub);
     void set_deadzone(std::vector<double> x_dz_lb, std::vector<double> x_dz_ub, ConditionMode deadzone_condition_mode);
 
@@ -35,6 +36,7 @@ protected:
     std::vector<double> x_;
 
     bool allow_self_enable_;
+    bool emergency_control_on_disable_;
     std::vector<double> x_lb_;
     std::vector<double> x_ub_;
     std::vector<double> x_dz_lb_;
