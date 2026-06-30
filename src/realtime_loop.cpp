@@ -1,12 +1,13 @@
 #include "realtime_loop.hpp"
 #include <iostream>
+#include <string>
 
 using namespace std;
 
 // ---------------- Constructor / Destructor ----------------
 RealtimeLoop::RealtimeLoop() {}
-RealtimeLoop::RealtimeLoop(long cycle_ns)
-    : cycle_ns_(cycle_ns), running_(false), thread_created_(false) {}
+RealtimeLoop::RealtimeLoop(long cycle_ns, const std::string name)
+    : cycle_ns_(cycle_ns), running_(false), thread_created_(false), name_(name) {}
 
 RealtimeLoop::~RealtimeLoop()
 {
@@ -86,7 +87,7 @@ void *RealtimeLoop::loop()
         {
             // Drop cycles, reset 'ts' to 'now' to avoid catching up
             ts = now;
-            std::cerr << "RealtimeLoop: Cycle overrun at iteration " << i << std::endl;
+            std::cerr << name_ << ": Cycle overrun at iteration " << i << std::endl;
         }
 
         // TO DO: expose dt to enable monitoring. Issue #1
