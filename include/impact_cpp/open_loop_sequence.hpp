@@ -34,6 +34,11 @@ public:
         return u;
     }
 
+    bool done() const
+    {
+        return !has_next();
+    }
+
     void reset() { k_ = 0; }
     u_int k() { return k_; }
 

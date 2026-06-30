@@ -34,9 +34,15 @@ OpenLoopController::OpenLoopController(
 
 bool OpenLoopController::compute_control()
 {
+    // repeat periodically
+    if (ol_seq_.done())
+    {
+        ol_seq_.reset();
+    }
     u_ = ol_seq_.next();
     return true;
 }
+
 
 void OpenLoopController::log(int i)
 {
