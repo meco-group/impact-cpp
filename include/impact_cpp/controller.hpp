@@ -55,6 +55,7 @@ protected:
 
     virtual void read_measurement();
     virtual bool compute_control() = 0;
+    virtual void apply_feedforward();
     virtual void apply_control();
     virtual void apply_emergency_control();
     virtual void apply_zero_control();

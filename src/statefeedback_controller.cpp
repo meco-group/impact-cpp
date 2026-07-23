@@ -16,7 +16,8 @@ StateFeedbackController::StateFeedbackController(SharedVector &measurement_sv,
       state_estimator_(state_estimator),
       nx_(nx),
       x_(nx_, 0.0),
-      allow_self_enable_(false)
+      allow_self_enable_(false),
+      emergency_control_on_disable_(false)
 {
     double inf = std::numeric_limits<double>::infinity();
     x_lb_.assign(nx_, -inf);
@@ -29,6 +30,11 @@ StateFeedbackController::StateFeedbackController(SharedVector &measurement_sv,
 void StateFeedbackController::allow_self_enable(bool allow)
 {
     allow_self_enable_ = allow;
+}
+
+void StateFeedbackController::emergency_control_on_disable(bool zeros_on_disable)
+{
+    emergency_control_on_disable_ = zeros_on_disable;
 }
 
 void StateFeedbackController::set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub)
@@ -52,8 +58,11 @@ bool StateFeedbackController::check_state_bounds()
     }
     if (violation)
     {
+        // std::cout << "Violated state bounds, disabling." << std::endl;
         this->disable();
-        apply_emergency_control();
+        u_.assign(nu_, 0.0);
+        if (emergency_control_on_disable_)
+            apply_emergency_control();
     }
     return violation;
 }
@@ -102,8 +111,11 @@ bool StateFeedbackController::check_deadzone()
 
     if (is_inside_deadzone)
     {
+        // std::cout << "Entered deadzone, disabling." << std::endl;
         this->disable();
-        apply_zero_control();
+        u_.assign(nu_, 0.0);
+        if (emergency_control_on_disable_)
+            apply_emergency_control();
     }
     return is_inside_deadzone;
 }
@@ -135,8 +147,10 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
             check_states();
             if (ctrl_enabled_)
             {
+                u_.assign(nu_, 0.0);
                 if (compute_control())
                 {
+                    apply_feedforward();
                     map_control();
                     apply_control();
                 }
