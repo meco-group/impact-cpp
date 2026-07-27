@@ -2,7 +2,6 @@
 #include <iostream>
 #include <sstream>
 #include <iomanip>
-#include <chrono>
 #include <stdexcept>
 #include <filesystem>
 #include <map>
@@ -38,6 +37,9 @@ void CtrlLogger::init(
         throw std::runtime_error("Cannot open file: " + filename_);
     }
 
+    start_time_ = {};
+    clock_gettime(CLOCK_MONOTONIC, &start_time_);
+
     // Write system dimensions
     file_ << "# nx_current=" << nx_current_
           << ",ny_current=" << ny_current_
@@ -53,6 +55,7 @@ void CtrlLogger::init(
 
     // Write column headers
     file_ << "timestep";
+    file_ << ",timestamp";
     file_ << ",ctrl_enabled";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
@@ -96,7 +99,13 @@ void CtrlLogger::append_row(int timestep,
     if (!enabled_ || !file_.is_open())
         return;
 
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double elapsed = (now.tv_sec - start_time_.tv_sec) +
+                     (now.tv_nsec - start_time_.tv_nsec) * 1e-9;
+
     file_ << timestep;
+    file_ << "," << elapsed;
     file_ << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
         file_ << "," << v;
@@ -132,9 +141,7 @@ std::string CtrlLogger::filename() const
 
 std::string CtrlLogger::current_timestamp() const
 {
-    using namespace std::chrono;
-    auto now = system_clock::now();
-    std::time_t now_time = system_clock::to_time_t(now);
+    std::time_t now_time = std::time(nullptr);
     std::tm local_tm = *std::localtime(&now_time);
 
     std::ostringstream oss;

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <sstream>
 #include <map>
+#include <time.h>
 
 class CtrlLogger
 {
@@ -41,6 +42,7 @@ private:
     std::ofstream file_;
     std::string filename_;
     size_t nx_current_, ny_current_, nu_current_, nuff_current_;
+    struct timespec start_time_;
 
     std::string current_timestamp() const;
 };
