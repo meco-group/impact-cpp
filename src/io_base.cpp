@@ -18,7 +18,7 @@ void IOBase::run_IO_thread(bool rt_enable)
             read_measurement();
             write_measurement();
         },
-        80, rt_enable);
+        80, rt_enable, RealtimeLoop::pick_rt_cpu());
 
     if (!ok)
         std::cerr << "IO - Failed to start realtime loop!" << std::endl;
