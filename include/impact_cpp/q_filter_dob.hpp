@@ -19,7 +19,9 @@ public:
                StateSpaceMatrices Fy_ss,
                double sampling_time_ns,
                bool enable_logging = false,
-               const std::string &log_prefix = "");
+               const std::string &log_prefix = "",
+               LoggingMode logging_mode = LoggingMode::LineByLine,
+               double log_max_duration_s = 120.0);
 
     virtual ~QFilterDOB() = default;
 

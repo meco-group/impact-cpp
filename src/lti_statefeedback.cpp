@@ -25,7 +25,9 @@ LTIStateFeedback::LTIStateFeedback(
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix,
-    std::map<std::string, std::string> metadata)
+    std::map<std::string, std::string> metadata,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, nu, sampling_time_ns),
       K_(std::move(K)), state_ref_sv_(state_ref_sv)
 {
@@ -40,7 +42,7 @@ LTIStateFeedback::LTIStateFeedback(
     if (metadata.empty())
         metadata = {{"K", vector_to_string(K_)}};
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
 }
 
 bool LTIStateFeedback::compute_control()

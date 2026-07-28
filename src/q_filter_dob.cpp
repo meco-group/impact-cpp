@@ -13,7 +13,9 @@ QFilterDOB::QFilterDOB(
     StateSpaceMatrices Fy_ss,
     double sampling_time_ns,
     bool enable_logging,
-    const std::string &log_prefix)
+    const std::string &log_prefix,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
       Au_(std::move(Fu_ss.Ad)), Bu_(std::move(Fu_ss.Bd)),
       Cu_(std::move(Fu_ss.Cd)), Du_(std::move(Fu_ss.Dd)),
@@ -38,7 +40,7 @@ QFilterDOB::QFilterDOB(
     xref_nan_.assign(nx_log, std::numeric_limits<double>::quiet_NaN());
     yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
 
-    logger_.init(prefix, nx_log, ny_, nu_, this->dt(), metadata);
+    logger_.init(prefix, nx_log, ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
 }
 
 bool QFilterDOB::compute_control()

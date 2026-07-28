@@ -19,7 +19,9 @@ EKFCoggingConstDOB::EKFCoggingConstDOB(
     const Eigen::MatrixXd &P0,
     double sampling_time_ns,
     bool enable_logging,
-    const std::string &log_prefix)
+    const std::string &log_prefix,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
       Ap_(Ap), Bp_(Bp), Cp_(Cp), Dp_(Dp),
       k_cogging_(k_cogging),
@@ -60,7 +62,7 @@ EKFCoggingConstDOB::EKFCoggingConstDOB(
         {"k_cogging", std::to_string(k_cogging_)},
     };
 
-    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata);
+    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
 }
 
 void EKFCoggingConstDOB::propagate(const Eigen::VectorXd &x, double u)

@@ -16,7 +16,9 @@ LuenbergerDOB::LuenbergerDOB(
     const Eigen::MatrixXd &C_d,
     double sampling_time_ns,
     bool enable_logging,
-    const std::string &log_prefix)
+    const std::string &log_prefix,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
       A_aug_(A_aug), B_aug_(B_aug), C_aug_(C_aug), L_(L), C_d_(C_d),
       x_hat_(Eigen::VectorXd::Zero(A_aug.rows())),
@@ -39,7 +41,7 @@ LuenbergerDOB::LuenbergerDOB(
     xref_nan_.assign(A_aug.rows(), std::numeric_limits<double>::quiet_NaN());
     yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
 
-    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata);
+    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
 }
 
 bool LuenbergerDOB::compute_control()

@@ -20,7 +20,9 @@ public:
         double sampling_time_ns,
         bool enable_logging = false,
         const std::string &log_prefix = "",
-        std::map<std::string, std::string> metadata = {});
+        std::map<std::string, std::string> metadata = {},
+        LoggingMode logging_mode = LoggingMode::LineByLine,
+        double log_max_duration_s = 120.0);
 
     ~LTIStateFeedback() {};
 
