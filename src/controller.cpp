@@ -55,7 +55,8 @@ void Controller::run_ctrl_thread(bool rt_enable)
             log(i);
         },
         80,
-        rt_enable);
+        rt_enable,
+        RealtimeLoop::pick_rt_cpu());
 
     if (!ok)
         std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;
