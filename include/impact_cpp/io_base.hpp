@@ -14,11 +14,11 @@ public:
     IOBase(SharedVector &measurement_sv, SharedVector &control_sv, int cycle_ns = 100000)
         : measurement_sv_(measurement_sv), control_sv_(control_sv),
           y_(measurement_sv.size(), 0.0), u_(control_sv.size(), 0.0),
-          rt_loop_(cycle_ns) {}
+          rt_loop_(cycle_ns, "IO loop") {}
     IOBase(int cycle_ns = 100000)
         : measurement_sv_(io_dummy_sv), control_sv_(io_dummy_sv),
           y_(0.0), u_(0.0),
-          rt_loop_(cycle_ns) {}
+          rt_loop_(cycle_ns, "IO loop") {}
 
     // Generic IO thread runner
     void run_IO_thread(bool rt_enable = false);
