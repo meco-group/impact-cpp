@@ -36,6 +36,10 @@ private:
 
     std::vector<double> xu_, xy_;
 
+    // Pre-allocated workspace (avoid per-iteration heap allocations)
+    Eigen::VectorXd Fu_out_, Fy_out_, u_total_;
+    std::vector<double> x_log_work_, xref_nan_, yref_nan_;
+
     CtrlLogger logger_;
 };
 

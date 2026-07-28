@@ -27,6 +27,8 @@ private:
     OpenLoopSequence ol_seq_;
     CtrlLogger logger_;
 
+    std::vector<double> xref_nan_, yref_nan_; // pre-allocated log workspace
+
     bool compute_control() override;
     void log(int i) override;
 };

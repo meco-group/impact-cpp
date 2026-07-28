@@ -26,6 +26,9 @@ OpenLoopController::OpenLoopController(
     y_.assign(ny, 0.0);
     u_.assign(nu, 0.0);
 
+    xref_nan_.assign(nx, std::numeric_limits<double>::quiet_NaN());
+    yref_nan_.assign(ny, std::numeric_limits<double>::quiet_NaN());
+
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("open_loop") : log_prefix;
 
@@ -43,13 +46,10 @@ bool OpenLoopController::compute_control()
     return true;
 }
 
-
 void OpenLoopController::log(int i)
 {
     if (logger_.enabled())
     {
-        std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
-        std::vector<double> yref_nan(ny_, std::numeric_limits<double>::quiet_NaN());
-        logger_.append_row(i, 1, x_, y_, u_, xref_nan, yref_nan);
+        logger_.append_row(i, 1, x_, y_, u_, xref_nan_, yref_nan_);
     }
 }

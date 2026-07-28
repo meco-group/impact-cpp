@@ -25,6 +25,7 @@ protected:
     std::vector<double> xnext_;
     std::vector<double> yhat_;
     std::vector<double> innov_;
+    std::vector<double> correction_;
     std::vector<double> L_;
 
     const SimulationModel &model_;

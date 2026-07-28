@@ -13,7 +13,8 @@ StateEstimator::StateEstimator(
       u_(model.nu, 0.0),
       xnext_(model.nx, 0.0),
       yhat_(model.ny, 0.0),
-      innov_(model.ny, 0.0)
+      innov_(model.ny, 0.0),
+      correction_(model.nx, 0.0)
 {
     xhat_.assign(model.nx, 0.0);
     F_ = init_rk4(model.f, dt, model.nx, model.nu, 0);
@@ -46,10 +47,10 @@ void StateEstimator::correct(const std::vector<double> &y)
         innov_[i] = y[i] - yhat_[i];
     }
 
-    std::vector<double> correction = matrix_vector_product(L_, innov_, model_.nx, model_.ny);
+    matrix_vector_product(L_, innov_, model_.nx, model_.ny, correction_);
 
     for (int i = 0; i < model_.nx; ++i)
     {
-        xhat_[i] = xhat_[i] + correction[i];
+        xhat_[i] = xhat_[i] + correction_[i];
     }
 }

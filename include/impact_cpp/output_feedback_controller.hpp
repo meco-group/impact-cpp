@@ -50,6 +50,8 @@ protected:
 
     SharedVector &output_ref_sv_;
 
+    std::vector<double> yref_work_, xref_nan_; // pre-allocated log/compute workspace
+
     CtrlLogger logger_;
 };
 

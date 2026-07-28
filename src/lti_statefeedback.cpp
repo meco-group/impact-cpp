@@ -31,6 +31,9 @@ LTIStateFeedback::LTIStateFeedback(
 {
     vector<double> xhat = state_estimator.xhat();
 
+    xref_.assign(nx_, 0.0);
+    yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
+
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("LTI") : log_prefix;
 
@@ -42,12 +45,12 @@ LTIStateFeedback::LTIStateFeedback(
 
 bool LTIStateFeedback::compute_control()
 {
-    std::vector<double> xref = state_ref_sv_.read();
+    state_ref_sv_.read_into(xref_);
     for (int i = 0; i < nu_; ++i)
     {
         double sum = 0.0;
         for (int j = 0; j < nx_; ++j)
-            sum -= K_[i * nx_ + j] * (x_[j] - xref[j]);
+            sum -= K_[i * nx_ + j] * (x_[j] - xref_[j]);
         u_[i] = sum;
     }
 
@@ -56,10 +59,9 @@ bool LTIStateFeedback::compute_control()
 
 void LTIStateFeedback::log(int i)
 {
-    std::vector<double> xref = state_ref_sv_.read();
+    state_ref_sv_.read_into(xref_);
     if (logger_.enabled())
     {
-        std::vector<double> yref_nan(ny_, std::numeric_limits<double>::quiet_NaN());
-        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref, yref_nan);
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, xref_, yref_nan_);
     }
 }

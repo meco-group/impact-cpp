@@ -30,6 +30,8 @@ protected:
 
     CtrlLogger logger_;
 
+    std::vector<double> xref_, yref_nan_; // pre-allocated log workspace
+
     // Override virtual functions
     bool compute_control() override;
     void log(int i) override;

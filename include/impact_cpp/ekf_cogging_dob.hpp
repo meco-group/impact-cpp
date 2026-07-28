@@ -66,10 +66,19 @@ private:
     Eigen::MatrixXd kCpAp_;
     double kCpBp_;
 
-    Eigen::VectorXd propagate(const Eigen::VectorXd &x, double u) const;
-    Eigen::MatrixXd jacobian(const Eigen::VectorXd &x) const;
+    void propagate(const Eigen::VectorXd &x, double u); // writes result to x_pred_
+    void jacobian(const Eigen::VectorXd &x);            // writes result to J_
+
+    // Pre-allocated workspace (avoid per-iteration heap allocations)
+    Eigen::VectorXd x_p_ws_, x_p_new_ws_; // propagate intermediates
+    Eigen::VectorXd x_pred_;              // propagate output
+    Eigen::MatrixXd J_;                   // jacobian output
+    Eigen::MatrixXd P_pred_;              // predicted covariance
+    Eigen::VectorXd K_;                   // Kalman gain
+    Eigen::MatrixXd I_;                   // identity
 
     std::vector<double> x_log_;
+    std::vector<double> xref_nan_, yref_nan_;
     CtrlLogger logger_;
 };
 

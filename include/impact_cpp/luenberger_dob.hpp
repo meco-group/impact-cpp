@@ -54,7 +54,11 @@ private:
     Eigen::MatrixXd A_aug_, B_aug_, C_aug_, L_, C_d_;
     Eigen::VectorXd x_hat_;
 
+    // Pre-allocated workspace (avoid per-iteration heap allocations)
+    Eigen::VectorXd innovation_, d_hat_, u_total_, x_hat_next_;
+
     std::vector<double> x_log_;
+    std::vector<double> xref_nan_, yref_nan_;
 
     CtrlLogger logger_;
 };
