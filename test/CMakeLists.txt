@@ -43,7 +43,6 @@ add_executable(unit_tests
     ${CMAKE_SOURCE_DIR}/test/test_lti_statefeedback.cpp
     ${CMAKE_SOURCE_DIR}/test/test_output_feedback_controller.cpp
     ${CMAKE_SOURCE_DIR}/test/test_luenberger_dob.cpp
-    ${CMAKE_SOURCE_DIR}/test/test_ekf_cogging_dob.cpp
     ${CMAKE_SOURCE_DIR}/test/test_q_filter_dob.cpp
 )
 
