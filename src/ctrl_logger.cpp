@@ -2,7 +2,6 @@
 #include <iostream>
 #include <sstream>
 #include <iomanip>
-#include <chrono>
 #include <stdexcept>
 #include <filesystem>
 #include <map>
@@ -58,6 +57,41 @@ void CtrlLogger::init(
     std::cout << "Logging to file: " << filename_
               << " [" << (mode_ == LoggingMode::Batch ? "Batch" : "LineByLine") << "]"
               << std::endl;
+    start_time_ = {};
+    clock_gettime(CLOCK_MONOTONIC, &start_time_);
+
+    // Write system dimensions
+    file_ << "# nx_current=" << nx_current_
+          << ",ny_current=" << ny_current_
+          << ",nu_current=" << nu_current_
+          << ",dt=" << dt;
+
+    // Write any extra metadata passed in
+    for (const auto &[key, value] : metadata)
+    {
+        file_ << "," << key << "=" << value;
+    }
+    file_ << "\n";
+
+    // Write column headers
+    file_ << "timestep";
+    file_ << ",timestamp";
+    file_ << ",ctrl_enabled";
+    for (int i = 0; i < nx_current_; ++i)
+        file_ << ",x_current_" << i;
+    for (int i = 0; i < ny_current_; ++i)
+        file_ << ",y_current_" << i;
+    for (int i = 0; i < nu_current_; ++i)
+        file_ << ",u_current_" << i;
+    for (int i = 0; i < nuff_current_; ++i)
+        file_ << ",u_ff_" << i;
+    for (int i = 0; i < nx_current_; ++i)
+        file_ << ",x_ref_" << i;
+    for (int i = 0; i < ny_current_; ++i)
+        file_ << ",y_ref_" << i;
+    file_ << "\n";
+
+    std::cout << "Logging to file: " << filename_ << std::endl;
 }
 
 CtrlLogger::~CtrlLogger()
@@ -85,11 +119,17 @@ void CtrlLogger::append_row(int timestep,
     if (!enabled_)
         return;
 
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    double elapsed = (now.tv_sec - start_time_.tv_sec) +
+                     (now.tv_nsec - start_time_.tv_nsec) * 1e-9;
+
     if (mode_ == LoggingMode::LineByLine)
     {
         if (!file_.is_open())
             return;
         file_ << timestep;
+        file_ << "," << elapsed;
         file_ << "," << (ctrl_enabled ? 1 : 0);
         for (double v : x_current)
             file_ << "," << v;
@@ -115,6 +155,7 @@ void CtrlLogger::append_row(int timestep,
         double *row = buffer_.data() + head_ * row_size_;
         size_t col = 0;
         row[col++] = static_cast<double>(timestep);
+        row[col++] = elapsed;
         row[col++] = ctrl_enabled ? 1.0 : 0.0;
         for (double v : x_current)
             row[col++] = v;
@@ -180,9 +221,7 @@ std::string CtrlLogger::filename() const
 
 std::string CtrlLogger::current_timestamp() const
 {
-    using namespace std::chrono;
-    auto now = system_clock::now();
-    std::time_t now_time = system_clock::to_time_t(now);
+    std::time_t now_time = std::time(nullptr);
     std::tm local_tm = *std::localtime(&now_time);
 
     std::ostringstream oss;
