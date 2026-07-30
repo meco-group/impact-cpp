@@ -196,9 +196,9 @@ void CtrlLogger::flush()
     {
         const double *row = buffer_.data() + r * row_size_;
         size_t col = 0;
-        f << static_cast<int>(row[col++]);        // timestep
+        f << static_cast<int>(row[col++]);                             // timestep
         f << std::fixed << std::setprecision(9) << "," << row[col++];  // t_cycle_start
-        f << "," << row[col++];                   // t_compute_end
+        f << "," << row[col++];                                        // t_compute_end
         f << std::defaultfloat << "," << static_cast<int>(row[col++]); // ctrl_enabled
         size_t remaining = row_size_ - 4;
         for (size_t i = 0; i < remaining; ++i)
