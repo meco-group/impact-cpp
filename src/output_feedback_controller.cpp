@@ -54,6 +54,7 @@ OutputFeedbackController::OutputFeedbackController(
     }
 
     logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool OutputFeedbackController::compute_control()

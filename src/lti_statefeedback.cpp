@@ -43,6 +43,7 @@ LTIStateFeedback::LTIStateFeedback(
         metadata = {{"K", vector_to_string(K_)}};
 
     logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool LTIStateFeedback::compute_control()

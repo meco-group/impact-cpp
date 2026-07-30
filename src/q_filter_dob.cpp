@@ -41,6 +41,7 @@ QFilterDOB::QFilterDOB(
     yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
 
     logger_.init(prefix, nx_log, ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool QFilterDOB::compute_control()

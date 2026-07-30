@@ -27,6 +27,11 @@ public:
         size_t nu_ff = 0,
         LoggingMode mode = LoggingMode::LineByLine,
         double max_duration_s = 120.0);
+    /// Record the start-of-cycle timestamp (absolute CLOCK_REALTIME).
+    void log_cycle_start();
+    /// Record the end-of-computation timestamp (absolute CLOCK_REALTIME).
+    void log_compute_end();
+
     void append_row(int timestep,
                     bool ctrl_enabled,
                     const std::vector<double> &x_current,
@@ -62,6 +67,10 @@ private:
     bool overrun_ = false;
     std::vector<double> buffer_;
     struct timespec start_time_;
+
+    // Cycle timing (absolute CLOCK_REALTIME seconds)
+    double t_cycle_start_sec_ = 0.0;
+    double t_compute_end_sec_ = 0.0;
 
     std::string current_timestamp() const;
     void write_header(std::ofstream &f) const;

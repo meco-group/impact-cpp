@@ -42,6 +42,7 @@ LuenbergerDOB::LuenbergerDOB(
     yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
 
     logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool LuenbergerDOB::compute_control()

@@ -1,4 +1,5 @@
 #include "controller.hpp"
+#include "ctrl_logger.hpp"
 
 #include <iostream>
 #include <limits>
@@ -43,6 +44,8 @@ void Controller::run_ctrl_thread(bool rt_enable)
     bool ok = rt_loop_.start(
         [this](int i, double dt)
         {
+            if (ctrl_logger_)
+                ctrl_logger_->log_cycle_start();
             read_measurement();
             if (ctrl_enabled_)
             {
@@ -52,6 +55,8 @@ void Controller::run_ctrl_thread(bool rt_enable)
                 map_control();
                 apply_control();
             }
+            if (ctrl_logger_)
+                ctrl_logger_->log_compute_end();
             log(i);
         },
         80,

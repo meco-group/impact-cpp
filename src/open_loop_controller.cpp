@@ -35,6 +35,7 @@ OpenLoopController::OpenLoopController(
     std::string final_prefix = log_prefix.empty() ? std::string("open_loop") : log_prefix;
 
     logger_.init(final_prefix, nx, ny, nu, this->dt(), {}, 0, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool OpenLoopController::compute_control()

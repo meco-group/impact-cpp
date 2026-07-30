@@ -9,6 +9,8 @@
 #include "state_estimator.hpp"
 #include "utils.hpp"
 
+class CtrlLogger;
+
 class Controller
 {
 public:
@@ -49,6 +51,9 @@ protected:
     std::vector<double> u_ff_;
 
     RealtimeLoop rt_loop_;
+
+    /// Optional pointer to a CtrlLogger for cycle timing (set by subclasses).
+    CtrlLogger *ctrl_logger_ = nullptr;
 
     bool pre_thread_checks();
     void map_control();

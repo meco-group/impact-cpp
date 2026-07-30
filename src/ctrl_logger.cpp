@@ -46,8 +46,8 @@ void CtrlLogger::init(
     }
     else // Batch
     {
-        // row: timestep(1) + ctrl_enabled(1) + x(nx) + y(ny) + u(nu) + u_ff(nu_ff) + x_ref(nx) + y_ref(ny)
-        row_size_ = 2 + 2 * nx + 2 * ny + nu + nu_ff;
+        // row: timestep(1) + t_cycle_start(1) + t_compute_end(1) + ctrl_enabled(1) + x(nx) + y(ny) + u(nu) + u_ff(nu_ff) + x_ref(nx) + y_ref(ny)
+        row_size_ = 3 + 2 * nx + 2 * ny + nu + nu_ff;
         size_t capacity = static_cast<size_t>(std::ceil(max_duration_s / dt)) + 1;
         buffer_.assign(capacity * row_size_, 0.0);
         head_ = 0;
@@ -87,6 +87,26 @@ void CtrlLogger::enable(bool enable)
     enabled_ = enable;
 }
 
+void CtrlLogger::log_cycle_start()
+{
+    if (!enabled_)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    t_cycle_start_sec_ = static_cast<double>(ts.tv_sec) +
+                         static_cast<double>(ts.tv_nsec) * 1e-9;
+}
+
+void CtrlLogger::log_compute_end()
+{
+    if (!enabled_)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    t_compute_end_sec_ = static_cast<double>(ts.tv_sec) +
+                         static_cast<double>(ts.tv_nsec) * 1e-9;
+}
+
 void CtrlLogger::append_row(int timestep,
                             bool ctrl_enabled,
                             const std::vector<double> &x_current,
@@ -99,17 +119,13 @@ void CtrlLogger::append_row(int timestep,
     if (!enabled_)
         return;
 
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    double elapsed = (now.tv_sec - start_time_.tv_sec) +
-                     (now.tv_nsec - start_time_.tv_nsec) * 1e-9;
-
     if (mode_ == LoggingMode::LineByLine)
     {
         if (!file_.is_open())
             return;
         file_ << timestep;
-        file_ << "," << elapsed;
+        file_ << "," << t_cycle_start_sec_;
+        file_ << "," << t_compute_end_sec_;
         file_ << "," << (ctrl_enabled ? 1 : 0);
         for (double v : x_current)
             file_ << "," << v;
@@ -135,7 +151,8 @@ void CtrlLogger::append_row(int timestep,
         double *row = buffer_.data() + head_ * row_size_;
         size_t col = 0;
         row[col++] = static_cast<double>(timestep);
-        row[col++] = elapsed;
+        row[col++] = t_cycle_start_sec_;
+        row[col++] = t_compute_end_sec_;
         row[col++] = ctrl_enabled ? 1.0 : 0.0;
         for (double v : x_current)
             row[col++] = v;
@@ -180,8 +197,10 @@ void CtrlLogger::flush()
         const double *row = buffer_.data() + r * row_size_;
         size_t col = 0;
         f << static_cast<int>(row[col++]);        // timestep
+        f << "," << row[col++];                   // t_cycle_start
+        f << "," << row[col++];                   // t_compute_end
         f << "," << static_cast<int>(row[col++]); // ctrl_enabled
-        size_t remaining = row_size_ - 2;
+        size_t remaining = row_size_ - 4;
         for (size_t i = 0; i < remaining; ++i)
             f << "," << row[col++];
         f << "\n";
@@ -221,6 +240,8 @@ void CtrlLogger::write_header(std::ofstream &f) const
     f << "\n";
 
     f << "timestep";
+    f << ",t_cycle_start";
+    f << ",t_compute_end";
     f << ",ctrl_enabled";
     for (size_t i = 0; i < nx_current_; ++i)
         f << ",x_current_" << i;
