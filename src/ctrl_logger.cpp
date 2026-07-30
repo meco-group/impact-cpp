@@ -72,26 +72,6 @@ void CtrlLogger::init(
         file_ << "," << key << "=" << value;
     }
     file_ << "\n";
-
-    // Write column headers
-    file_ << "timestep";
-    file_ << ",timestamp";
-    file_ << ",ctrl_enabled";
-    for (int i = 0; i < nx_current_; ++i)
-        file_ << ",x_current_" << i;
-    for (int i = 0; i < ny_current_; ++i)
-        file_ << ",y_current_" << i;
-    for (int i = 0; i < nu_current_; ++i)
-        file_ << ",u_current_" << i;
-    for (int i = 0; i < nuff_current_; ++i)
-        file_ << ",u_ff_" << i;
-    for (int i = 0; i < nx_current_; ++i)
-        file_ << ",x_ref_" << i;
-    for (int i = 0; i < ny_current_; ++i)
-        file_ << ",y_ref_" << i;
-    file_ << "\n";
-
-    std::cout << "Logging to file: " << filename_ << std::endl;
 }
 
 CtrlLogger::~CtrlLogger()
