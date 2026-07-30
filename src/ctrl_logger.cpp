@@ -124,9 +124,9 @@ void CtrlLogger::append_row(int timestep,
         if (!file_.is_open())
             return;
         file_ << timestep;
-        file_ << "," << t_cycle_start_sec_;
+        file_ << std::fixed << std::setprecision(9) << "," << t_cycle_start_sec_;
         file_ << "," << t_compute_end_sec_;
-        file_ << "," << (ctrl_enabled ? 1 : 0);
+        file_ << std::defaultfloat << "," << (ctrl_enabled ? 1 : 0);
         for (double v : x_current)
             file_ << "," << v;
         for (double v : y_current)
@@ -197,9 +197,9 @@ void CtrlLogger::flush()
         const double *row = buffer_.data() + r * row_size_;
         size_t col = 0;
         f << static_cast<int>(row[col++]);        // timestep
-        f << "," << row[col++];                   // t_cycle_start
+        f << std::fixed << std::setprecision(9) << "," << row[col++];  // t_cycle_start
         f << "," << row[col++];                   // t_compute_end
-        f << "," << static_cast<int>(row[col++]); // ctrl_enabled
+        f << std::defaultfloat << "," << static_cast<int>(row[col++]); // ctrl_enabled
         size_t remaining = row_size_ - 4;
         for (size_t i = 0; i < remaining; ++i)
             f << "," << row[col++];
