@@ -33,15 +33,9 @@ SimulationModel simulation_model()
     return {f, h, nx, ny, nu, nd};
 }
 
-int main()
+int main(int argc, char **argv)
 {
-
-    bool rt_enable =
-#ifdef ENABLE_RT
-        true;
-#else
-        false;
-#endif
+    bool rt_enable = parse_rt_enable(argc, argv);
 
     signal(SIGINT, handle_sigint);
 
