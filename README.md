@@ -3,7 +3,7 @@
 Closed-loop C++ simulation and deployment of Impact MPC controller with realtime loops in Linux RT kernel.
 
 ## Real-time Linux: PREEMPT_RT kernel
-Not required to run the example. When running in a non-preempt_rt kernel, then in the next step don't include `ENABLE_RT=ON`.  
+Not required to run the example. When running in a non-preempt_rt kernel, realtime scheduling is unavailable.  
 [Instructions to instal realtime kernel (ubuntu-realtime).](https://ubuntu.com/blog/enable-real-time-ubuntu) TL;DR:
 ```bash
 sudo add-apt-repository universe
@@ -27,19 +27,16 @@ Follow the next section inside the container.
 
 ## Build
 ### Building the source
-Without FIFO scheduling setting in pthread (not using realtime functionality). This can also run on your normal Linux or WSL.
 ```bash
 mkdir build
 cd build
 cmake ..
 make -j
 ```
-With FIFO scheduling enabled:
+
+Realtime scheduling (`SCHED_FIFO`) is selected at runtime with the `--enable-rt` flag:
 ```bash
-mkdir build
-cd build 
-cmake .. -DENABLE_RT=ON
-make -j
+sudo ./build/sim_open_loop --enable-rt
 ```
 Run executable as root, or increase permissions for user.
 
