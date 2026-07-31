@@ -1,0 +1,1 @@
+cat /sys/devices/system/cpu/isolated
