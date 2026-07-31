@@ -24,6 +24,7 @@ add_library(impact_cpp
     src/logging_utils.cpp
     src/mpc_logger.cpp
     src/ctrl_logger.cpp
+    src/io_logger.cpp
     src/disturbance_observer_base.cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp

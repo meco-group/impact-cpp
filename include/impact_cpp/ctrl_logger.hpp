@@ -6,11 +6,7 @@
 #include <map>
 #include <time.h>
 
-enum class LoggingMode
-{
-    LineByLine,
-    Batch
-};
+#include "logging_mode.hpp"
 
 class CtrlLogger
 {
