@@ -31,7 +31,8 @@ public:
                              double sampling_time_ns,
                              bool enable_logging = false,
                              const std::string &log_prefix = "",
-                             const std::map<std::string, double> &extra_metadata = {});
+                             const std::map<std::string, double> &extra_metadata = {},
+                             const std::string &log_directory = "");
 
     virtual ~OutputFeedbackController() = default;
 

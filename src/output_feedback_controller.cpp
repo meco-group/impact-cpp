@@ -19,7 +19,8 @@ OutputFeedbackController::OutputFeedbackController(
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix,
-    const std::map<std::string, double> &extra_metadata)
+    const std::map<std::string, double> &extra_metadata,
+    const std::string &log_directory)
     : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       output_ref_sv_(output_ref_sv),
       Ad_(std::move(ssmatrices.Ad)),
@@ -49,7 +50,7 @@ OutputFeedbackController::OutputFeedbackController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, log_directory);
 }
 
 bool OutputFeedbackController::compute_control()

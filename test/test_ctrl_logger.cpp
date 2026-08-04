@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include "ctrl_logger.hpp"
+
+namespace fs = std::filesystem;
 
 TEST(CtrlLogger, DisabledInitIsNoOp)
 {
@@ -19,9 +22,28 @@ TEST(CtrlLogger, EnabledInitCreatesFile)
     logger.init("unit_test", 2, 1, 1, 0.01);
 
     EXPECT_FALSE(logger.filename().empty());
+    EXPECT_EQ(fs::path(logger.filename()).parent_path(), fs::current_path() / "log");
 
     std::ifstream f(logger.filename());
     EXPECT_TRUE(f.is_open());
+}
+
+TEST(CtrlLogger, EnabledInitCreatesFileInCustomDirectory)
+{
+    const fs::path log_directory = fs::temp_directory_path() / "impact_cpp_ctrl_logger_test";
+    fs::remove_all(log_directory);
+
+    {
+        CtrlLogger logger;
+        logger.enable(true);
+        logger.init("unit_test_custom_dir", 1, 1, 1, 0.01, {}, 0, log_directory.string());
+
+        const fs::path filename = logger.filename();
+        EXPECT_EQ(filename.parent_path(), log_directory);
+        EXPECT_TRUE(fs::exists(filename));
+    }
+
+    fs::remove_all(log_directory);
 }
 
 TEST(CtrlLogger, AppendRowWritesData)

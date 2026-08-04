@@ -12,12 +12,14 @@ public:
     ~CtrlLogger();
     void enable(bool enable);
     bool enabled() const { return enabled_; }
+    // An empty log_directory preserves the default <current working directory>/log.
     void init(
         const std::string &base_name,
         size_t nx, size_t ny, size_t nu,
         double dt,
         const std::map<std::string, std::string> &metadata = {},
-        size_t nu_ff = 0);
+        size_t nu_ff = 0,
+        const std::string &log_directory = "");
     void append_row(int timestep,
                     bool ctrl_enabled,
                     const std::vector<double> &x_current,
