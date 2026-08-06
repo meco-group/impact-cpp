@@ -44,6 +44,10 @@ protected:
     Eigen::MatrixXd Ad_, Bd_, Cd_, Dd_;
 
     size_t nx_;
+    // Number of measurement channels the control law actually consumes (Dd_.cols()),
+    // which may be fewer than the full measurement vector size (ny_) when extra
+    // channels are only carried along for logging.
+    size_t ny_ctrl_;
     std::vector<double> x_;
     Eigen::VectorXd x_eigen_;
     Eigen::VectorXd y_eigen_;

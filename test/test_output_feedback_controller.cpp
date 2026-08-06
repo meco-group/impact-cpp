@@ -11,6 +11,10 @@ public:
 
     bool do_compute() { return compute_control(); }
 
+    // read_measurement() is protected in Controller; expose it so tests can
+    // pull the current SharedVector contents into y_ before compute_control().
+    void do_read_measurement() { read_measurement(); }
+
     // x_ is protected in OutputFeedbackController; expose it
     std::vector<double> get_state() const { return x_; }
 };
@@ -121,4 +125,29 @@ TEST(OutputFeedbackController, TwoDimensionalState)
     // Step 2: u = Cd*[1,1] + 0 = 2
     c.do_compute();
     EXPECT_DOUBLE_EQ(c.u()[0], 2.0);
+}
+
+// -------------------------------------------------------
+// Measurement vector larger than the controller consumes: only the leading
+// ny_ctrl_ (= Dd_.cols()) channels of y_ should feed the control law; extra
+// channels (e.g. torque, volt_q, volt_t) are carried along for logging only.
+// -------------------------------------------------------
+TEST(OutputFeedbackController, MeasurementLargerThanControllerInputs_ExtraChannelsIgnored)
+{
+    // Dd_.cols() == 2 (position, velocity); measurement vector has 5 channels.
+    StateSpaceMatrices ss;
+    ss.Ad = Eigen::MatrixXd::Zero(1, 1);
+    ss.Bd = Eigen::MatrixXd::Zero(1, 2);
+    ss.Cd = Eigen::MatrixXd::Zero(1, 1);
+    ss.Dd = (Eigen::MatrixXd(1, 2) << 1.0, 1.0).finished();
+
+    SharedVector meas{1.0, 2.0, 100.0, 200.0, 300.0}; // pos, vel, torque, volt_q, volt_t
+    SharedVector ctrl{0.0};
+    SharedVector yref{0.0, 0.0};
+    TestOFB c(ss, meas, ctrl, yref, 1, 1000000.0);
+
+    c.do_read_measurement();
+    c.do_compute();
+    // u = Dd*(yref - y) = 1*(0-1) + 1*(0-2) = -3, unaffected by the trailing channels
+    EXPECT_DOUBLE_EQ(c.u()[0], -3.0);
 }
