@@ -15,6 +15,7 @@ add_library(impact_cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp
     src/output_feedback_controller.cpp
+    src/repetitive_output_feedback_controller.cpp
     src/state_estimator.cpp
     src/simulator.cpp
     src/io_base.cpp
