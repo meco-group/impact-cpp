@@ -59,19 +59,6 @@ void CtrlLogger::init(
               << std::endl;
     start_time_ = {};
     clock_gettime(CLOCK_MONOTONIC, &start_time_);
-
-    // Write system dimensions
-    file_ << "# nx_current=" << nx_current_
-          << ",ny_current=" << ny_current_
-          << ",nu_current=" << nu_current_
-          << ",dt=" << dt;
-
-    // Write any extra metadata passed in
-    for (const auto &[key, value] : metadata)
-    {
-        file_ << "," << key << "=" << value;
-    }
-    file_ << "\n";
 }
 
 CtrlLogger::~CtrlLogger()

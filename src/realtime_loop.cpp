@@ -28,6 +28,11 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int c
     pthread_attr_t attr;
     pthread_attr_init(&attr);
 
+    std::cout << name_ << ": Starting realtime loop with cycle time " << cycle_ns_ * 1e-6 << " ms, priority " << priority
+              << ", rt_enable=" << (rt_enable ? "true" : "false")
+              << ", cpu_affinity=" << cpu_affinity
+              << std::endl;
+
     if (pthread_attr_setschedpolicy(&attr, rt_enable ? SCHED_FIFO : SCHED_OTHER) != 0)
     {
         perror("pthread_attr_setschedpolicy");
