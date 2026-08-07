@@ -2,7 +2,7 @@
 # Isolate CPU cores from the OS scheduler for real-time use.
 # Run once before deploying; requires a reboot to take effect.
 #
-# Usage: ./setup_rt_cpu.sh [--count N] [--undo]
+# Usage: ./setup_rt_cpu.sh [--count N] [--release-cpus]
 #   --count N   number of cores to isolate (default: 2)
 #   --release-cpus  remove isolcpus and restore all cores to the OS scheduler
 
@@ -12,11 +12,20 @@ COUNT=2
 UNDO=0
 while [[ $# -gt 0 ]]; do
     case $1 in
+        --help|-h)
+            echo "Usage: $0 [--count N] [--release-cpus]"
+            echo "  --count N   number of cores to isolate (default: 2)"
+            echo "  --release-cpus  remove isolcpus and restore all cores to the OS scheduler"
+            echo "  --help, -h  show this help message"
+            exit 0
+            ;;
         --count) COUNT=$2; shift 2 ;;
         --release-cpus) UNDO=1; shift ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
+
+GRUB_FILE="/etc/default/grub"
 
 if [[ $UNDO -eq 1 ]]; then
     if ! grep -qo 'isolcpus=[^ ]*' /proc/cmdline 2>/dev/null; then
@@ -34,7 +43,7 @@ if [[ $UNDO -eq 1 ]]; then
 import re, sys
 path = sys.argv[1]
 content = open(path).read()
-new_content = re.sub(r'( ?isolcpus=\S+)', '', content)
+new_content = re.sub(r'( ?isolcpus=[^"\s]+)', '', content)
 open(path, 'w').write(new_content)
 EOF
     if command -v update-grub &>/dev/null; then
@@ -49,7 +58,6 @@ EOF
     exit 0
 fi
 
-GRUB_FILE="/etc/default/grub"
 NCPUS=$(nproc)
 
 if [[ $COUNT -ge $NCPUS ]]; then
