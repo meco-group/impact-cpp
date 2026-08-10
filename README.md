@@ -1,5 +1,7 @@
 # ImpaC++t
 
+![ImpaC++t Logo](logo.png)
+
 Closed-loop C++ simulation and deployment of Impact MPC controller with realtime loops in Linux RT kernel.
 
 ## Real-time Linux: PREEMPT_RT kernel
