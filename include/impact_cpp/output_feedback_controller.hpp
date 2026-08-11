@@ -31,7 +31,9 @@ public:
                              double sampling_time_ns,
                              bool enable_logging = false,
                              const std::string &log_prefix = "",
-                             const std::map<std::string, double> &extra_metadata = {});
+                             const std::map<std::string, double> &extra_metadata = {},
+                             LoggingMode logging_mode = LoggingMode::LineByLine,
+                             double log_max_duration_s = 120.0);
 
     virtual ~OutputFeedbackController() = default;
 
@@ -42,6 +44,10 @@ protected:
     Eigen::MatrixXd Ad_, Bd_, Cd_, Dd_;
 
     size_t nx_;
+    // Number of measurement channels the control law actually consumes (Dd_.cols()),
+    // which may be fewer than the full measurement vector size (ny_) when extra
+    // channels are only carried along for logging.
+    size_t ny_ctrl_;
     std::vector<double> x_;
     Eigen::VectorXd x_eigen_;
     Eigen::VectorXd y_eigen_;
@@ -49,6 +55,8 @@ protected:
     Eigen::VectorXd yref_eigen_;
 
     SharedVector &output_ref_sv_;
+
+    std::vector<double> yref_work_, xref_nan_; // pre-allocated log/compute workspace
 
     CtrlLogger logger_;
 };
