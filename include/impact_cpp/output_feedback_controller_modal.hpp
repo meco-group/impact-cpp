@@ -39,7 +39,9 @@ public:
                                     double sampling_time_ns,
                                     bool enable_logging = false,
                                     const std::string &log_prefix = "",
-                                    const std::map<std::string, double> &extra_metadata = {});
+                                    const std::map<std::string, double> &extra_metadata = {},
+                                    LoggingMode logging_mode = LoggingMode::LineByLine,
+                                    double log_max_duration_s = 120.0);
 
     virtual ~OutputFeedbackControllerModal() = default;
 
@@ -83,6 +85,8 @@ protected:
     std::vector<ComplexMode> complex_modes_;
 
     size_t nx_;
+    size_t ny_ctrl_; // number of output channels used by the control law (Dd_.cols()); may be
+                      // fewer than ny_ if measurement_sv carries extra logging-only channels.
     Eigen::VectorXd y_eigen_;
     Eigen::VectorXd u_eigen_;
     Eigen::VectorXd yref_eigen_;
