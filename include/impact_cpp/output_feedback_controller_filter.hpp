@@ -10,30 +10,51 @@
 #include "output_feedback_controller.hpp" // StateSpaceMatrices
 
 /**
- * @brief SISO Output Feedback Controller realized as a single Direct-Form-II-
- * Transposed digital filter instead of the dense discrete state-space form.
+ * @brief SISO Output Feedback Controller realized as one or more parallel
+ * Direct-Form-II-Transposed digital filters instead of the dense discrete
+ * state-space form.
  *
- * At construction time, Ad/Bd/Cd/Dd (from
- * x[k+1] = Ad*x[k] + Bd*(yref[k]-y[k]),  u[k] = Cd*x[k] + Dd*(yref[k]-y[k]) ,
- * with scalar y/u) are converted once to a single transfer function
- * N(z)/D(z) (via the poles of Ad and their residues) and then to
- * Direct-Form-II-Transposed coefficient arrays a_/b_. Online, compute_control()
- * only does the DF-II-T recursion on plain double arrays/scalars: no Eigen
- * types, no heap allocation, ~2*nx multiply-adds per step. This is the
- * minimal-flop realization for a SISO loop, cheaper than both the dense
- * state-space form (O(nx^2)) and a parallel modal realization (~3-4*nx
- * multiply-adds, plus Eigen overhead on tiny per-mode vectors).
+ * At construction time, Ad is split into its structurally decoupled blocks
+ * (the connected components of Ad's coupling graph: states i, j are grouped
+ * together iff Ad(i,j) != 0 or Ad(j,i) != 0). Each block's transfer function
+ * is derived from its own (small) Ad/Bd/Cd sub-block via the Faddeev-LeVerrier
+ * algorithm -- which computes the exact characteristic/numerator polynomials
+ * of a matrix directly, without ever diagonalizing it -- and converted to a
+ * Direct-Form-II-Transposed coefficient array. Online, compute_control() runs
+ * each block's (independent) recursion on plain double arrays/scalars -- no
+ * Eigen types, no heap allocation, no complex numbers -- and sums their
+ * outputs plus the shared direct feedthrough Dd.
  *
- * Only supports a scalar control law (nu == 1 && Dd.cols() == 1) and assumes
- * Ad is diagonalizable (true for essentially every controller obtained from
- * a state-space/transfer-function design with distinct poles). The full
+ * This two-part design (avoid diagonalization; keep each realized polynomial
+ * as low-order as the system's actual structure allows) matters because a
+ * single high-order Direct-Form realization is numerically fragile in two
+ * different ways that a naive "state-space -> one transfer function" approach
+ * runs straight into:
+ *  - Computing poles/residues via eigendecomposition (V, V^-1) fails outright
+ *    for a defective Ad (a repeated eigenvalue without a full eigenspace,
+ *    e.g. a discretized double/triple integrator, which is a literal Jordan
+ *    block) -- V becomes numerically singular. Faddeev-LeVerrier has no such
+ *    requirement: it is valid for any square Ad, diagonalizable or not.
+ *  - Even once the polynomial coefficients are computed exactly, a repeated
+ *    or near-unit-circle pole represented as a *single* high-order polynomial
+ *    is extremely sensitive (its roots move by O(eps^(1/multiplicity)) for an
+ *    eps-sized coefficient perturbation): rounding alone can push a
+ *    marginally-stable repeated pole (|z|==1) just outside the unit circle,
+ *    making the realized filter diverge. Keeping each structurally-decoupled
+ *    block's own polynomial low-order (matching that block's actual size, as
+ *    found automatically above) avoids this.
+ *
+ * If Ad has no exploitable block structure (a single, fully-coupled system),
+ * this reduces to one block containing the whole system -- still safe against
+ * defective Ad, but a large fully-coupled high-order system will still carry
+ * some coefficient sensitivity inherent to any single-polynomial realization.
+ * For that case, OutputFeedbackController (dense state-space) remains the
+ * numerically safest option.
+ *
+ * Only supports a scalar control law (nu == 1 && Dd.cols() == 1). The full
  * measurement vector (ny_) may still be larger than what the control law
  * consumes (Dd.cols()) -- e.g. extra channels carried along only for
  * logging -- since only the leading channel is read.
- *
- * For a genuinely MIMO control law, or where a single high-order transfer
- * function's coefficient sensitivity is a concern, use
- * OutputFeedbackController instead.
  */
 class OutputFeedbackControllerFilter : public Controller
 {
@@ -53,6 +74,17 @@ public:
     virtual ~OutputFeedbackControllerFilter() = default;
 
 protected:
+    // One structurally-decoupled block's Direct-Form-II-Transposed realization.
+    // b holds this block's own numerator coefficients b_0..b_n; b_0 is always 0
+    // (a dynamic block has no instantaneous feedthrough -- the shared Dd_ is
+    // applied once, outside all blocks).
+    struct Block
+    {
+        std::vector<double> a; // denominator coefficients a_1..a_n (monic, a_0 == 1 implicit)
+        std::vector<double> b; // numerator coefficients b_0..b_n (b_0 == 0)
+        std::vector<double> w; // this block's Direct-Form-II-Transposed state
+    };
+
 #if defined(__GNUC__)
     // Control loop is expected to never see NaN/Inf, so fast-math is safe here.
     __attribute__((optimize("Ofast")))
@@ -61,18 +93,25 @@ protected:
     compute_control() override;
     void log(int i) override;
 
-    // Converts Ad/Bd/Cd/Dd to Direct-Form-II-Transposed coefficients a_/b_.
-    void decompose_transfer_function(const Eigen::MatrixXd &Ad, const Eigen::MatrixXd &Bd,
-                                      const Eigen::MatrixXd &Cd, double Dd);
+    // Splits Ad into its structurally decoupled blocks and converts each to a
+    // Direct-Form-II-Transposed Block via Faddeev-LeVerrier.
+    void decompose_blocks(const Eigen::MatrixXd &Ad, const Eigen::MatrixXd &Bd, const Eigen::MatrixXd &Cd);
 
-    size_t nx_;
+    // Converts one block's own (small) Ad/Bd/Cd sub-matrices to a Direct-Form-
+    // II-Transposed Block via the Faddeev-LeVerrier algorithm; valid for any
+    // square Ad_blk, diagonalizable or not.
+    Block build_block(const Eigen::MatrixXd &Ad_blk, const Eigen::MatrixXd &Bd_blk,
+                       const Eigen::MatrixXd &Cd_blk) const;
+
+    size_t nx_;    // total state count, sum of all blocks' sizes
+    double Dd_;    // shared scalar direct feedthrough
+    std::vector<Block> blocks_;
+    std::vector<double> log_state_; // pre-allocated scratch buffer for log(): concatenated block states
+
     // Number of measurement channels the control law actually consumes (Dd.cols()),
     // always 1 here; may be fewer than ny_ if measurement_sv carries extra
     // logging-only channels.
     size_t ny_ctrl_;
-    std::vector<double> a_; // denominator coefficients a_1..a_nx (monic, a_0 == 1 implicit)
-    std::vector<double> b_; // numerator coefficients b_0..b_nx
-    std::vector<double> w_; // Direct-Form-II-Transposed filter state (not in original x coordinates)
     std::vector<double> yref_buf_; // pre-allocated scalar buffer for output_ref_sv_.read_into()
 
     SharedVector &output_ref_sv_;

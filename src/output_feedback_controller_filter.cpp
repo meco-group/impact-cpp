@@ -1,45 +1,16 @@
 #include "output_feedback_controller_filter.hpp"
 
 #include <algorithm>
-#include <complex>
 #include <cmath>
+#include <functional>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <vector>
 #include <Eigen/Dense>
-#include <Eigen/Eigenvalues>
 
 #include "shared_vector.hpp"
 #include "logging_utils.hpp"
-
-namespace
-{
-using Cplx = std::complex<double>;
-
-std::vector<Cplx> poly_mul(const std::vector<Cplx> &p, const std::vector<Cplx> &q)
-{
-    std::vector<Cplx> r(p.size() + q.size() - 1, Cplx(0.0, 0.0));
-    for (size_t i = 0; i < p.size(); ++i)
-        for (size_t j = 0; j < q.size(); ++j)
-            r[i + j] += p[i] * q[j];
-    return r;
-}
-
-// Divides poly (coefficients, highest degree first) by (z - root), assuming root
-// is an exact root of poly. Returns the quotient (degree poly.size()-2) and
-// writes the (expected-to-be-negligible) remainder magnitude to remainder_out.
-std::vector<Cplx> synth_div_linear(const std::vector<Cplx> &poly, Cplx root, double &remainder_out)
-{
-    size_t n = poly.size() - 1;
-    std::vector<Cplx> quot(n);
-    quot[0] = poly[0];
-    for (size_t i = 1; i < n; ++i)
-        quot[i] = poly[i] + root * quot[i - 1];
-    Cplx remainder = poly[n] + root * quot[n - 1];
-    remainder_out = std::abs(remainder);
-    return quot;
-}
-} // namespace
 
 OutputFeedbackControllerFilter::OutputFeedbackControllerFilter(
     StateSpaceMatrices ssmatrices,
@@ -55,8 +26,8 @@ OutputFeedbackControllerFilter::OutputFeedbackControllerFilter(
     double log_max_duration_s)
     : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       nx_(static_cast<size_t>(ssmatrices.Ad.rows())),
+      Dd_(ssmatrices.Dd(0, 0)),
       ny_ctrl_(static_cast<size_t>(ssmatrices.Dd.cols())),
-      w_(nx_, 0.0),
       yref_buf_(ny_ctrl_, 0.0),
       output_ref_sv_(output_ref_sv)
 {
@@ -67,7 +38,8 @@ OutputFeedbackControllerFilter::OutputFeedbackControllerFilter(
             "(nu == 1 && Dd.cols() == 1); use OutputFeedbackController for MIMO.");
     }
 
-    decompose_transfer_function(ssmatrices.Ad, ssmatrices.Bd, ssmatrices.Cd, ssmatrices.Dd(0, 0));
+    decompose_blocks(ssmatrices.Ad, ssmatrices.Bd, ssmatrices.Cd);
+    log_state_.assign(nx_, 0.0);
 
     // Configure Logger
     logger_.enable(enable_logging);
@@ -78,7 +50,8 @@ OutputFeedbackControllerFilter::OutputFeedbackControllerFilter(
         {"A", matrix_to_string(ssmatrices.Ad)},
         {"B", matrix_to_string(ssmatrices.Bd)},
         {"C", matrix_to_string(ssmatrices.Cd)},
-        {"D", matrix_to_string(ssmatrices.Dd)}};
+        {"D", matrix_to_string(ssmatrices.Dd)},
+        {"num_blocks", std::to_string(blocks_.size())}};
 
     for (const auto &[key, val] : extra_metadata)
     {
@@ -89,83 +62,114 @@ OutputFeedbackControllerFilter::OutputFeedbackControllerFilter(
     ctrl_logger_ = &logger_;
 }
 
-void OutputFeedbackControllerFilter::decompose_transfer_function(
-    const Eigen::MatrixXd &Ad, const Eigen::MatrixXd &Bd, const Eigen::MatrixXd &Cd, double Dd)
+void OutputFeedbackControllerFilter::decompose_blocks(
+    const Eigen::MatrixXd &Ad, const Eigen::MatrixXd &Bd, const Eigen::MatrixXd &Cd)
 {
-    a_.assign(nx_, 0.0);
-    b_.assign(nx_ + 1, 0.0);
-
+    blocks_.clear();
     if (nx_ == 0)
-    {
-        b_[0] = Dd;
         return;
-    }
 
-    Eigen::EigenSolver<Eigen::MatrixXd> es(Ad);
-    Eigen::VectorXcd poles = es.eigenvalues();
-    Eigen::MatrixXcd V = es.eigenvectors();
-    Eigen::MatrixXcd Vinv = V.inverse();
+    // Union-Find over states: i and j land in the same block iff Ad(i,j) or
+    // Ad(j,i) is non-negligible, i.e. the states are structurally coupled.
+    double scale = std::max(1.0, Ad.cwiseAbs().maxCoeff());
+    double tol = 1e-10 * scale;
 
-    Eigen::VectorXcd Bc = Bd.col(0).cast<Cplx>();
-    Eigen::RowVectorXcd Cc = Cd.row(0).cast<Cplx>();
-
-    Eigen::VectorXcd wB = Vinv * Bc; // nx x 1, w_i^T*B in eigenbasis coordinates
-    Eigen::RowVectorXcd Cv = Cc * V; // 1 x nx, C*v_i in eigenbasis coordinates
-
-    std::vector<Cplx> residues(nx_);
+    std::vector<size_t> parent(nx_);
     for (size_t i = 0; i < nx_; ++i)
-        residues[i] = Cv(static_cast<Eigen::Index>(i)) * wB(static_cast<Eigen::Index>(i));
+        parent[i] = i;
 
-    // Denominator: D(z) = prod_i (z - p_i).
-    std::vector<Cplx> D_poly = {Cplx(1.0, 0.0)};
-    for (Eigen::Index i = 0; i < poles.size(); ++i)
+    std::function<size_t(size_t)> find = [&](size_t x)
     {
-        D_poly = poly_mul(D_poly, {Cplx(1.0, 0.0), -poles(i)});
-    }
-
-    // Numerator: N(z) = Dd*D(z) + sum_i residue_i * D(z)/(z-p_i).
-    std::vector<Cplx> N_poly(nx_ + 1);
-    for (size_t k = 0; k <= nx_; ++k)
-        N_poly[k] = Dd * D_poly[k];
-
-    const double tol = 1e-6;
-    for (size_t i = 0; i < nx_; ++i)
-    {
-        double remainder = 0.0;
-        Cplx pole = poles(static_cast<Eigen::Index>(i));
-        std::vector<Cplx> deflated = synth_div_linear(D_poly, pole, remainder);
-        if (remainder > tol * std::max(1.0, std::abs(pole)))
+        while (parent[x] != x)
         {
-            throw std::runtime_error(
-                "OutputFeedbackControllerFilter: pole deflation remainder too large; "
-                "Ad must be a real, diagonalizable matrix.");
+            parent[x] = parent[parent[x]];
+            x = parent[x];
         }
-        for (size_t j = 0; j < nx_; ++j)
-            N_poly[1 + j] += residues[i] * deflated[j];
+        return x;
+    };
+
+    for (size_t i = 0; i < nx_; ++i)
+    {
+        for (size_t j = i + 1; j < nx_; ++j)
+        {
+            Eigen::Index ei = static_cast<Eigen::Index>(i), ej = static_cast<Eigen::Index>(j);
+            if (std::abs(Ad(ei, ej)) > tol || std::abs(Ad(ej, ei)) > tol)
+            {
+                size_t ri = find(i), rj = find(j);
+                if (ri != rj)
+                    parent[ri] = rj;
+            }
+        }
     }
 
-    double max_re = 0.0, max_im = 0.0;
-    for (const auto &c : D_poly)
+    std::map<size_t, std::vector<size_t>> groups;
+    for (size_t i = 0; i < nx_; ++i)
+        groups[find(i)].push_back(i);
+
+    for (const auto &[root, idx] : groups)
     {
-        max_re = std::max(max_re, std::abs(c.real()));
-        max_im = std::max(max_im, std::abs(c.imag()));
+        (void)root;
+        size_t n = idx.size();
+
+        Eigen::MatrixXd Ad_blk(n, n);
+        Eigen::MatrixXd Bd_blk(n, 1);
+        Eigen::MatrixXd Cd_blk(1, n);
+        for (size_t bi = 0; bi < n; ++bi)
+        {
+            Eigen::Index ebi = static_cast<Eigen::Index>(bi);
+            Eigen::Index gi = static_cast<Eigen::Index>(idx[bi]);
+            for (size_t bj = 0; bj < n; ++bj)
+                Ad_blk(ebi, static_cast<Eigen::Index>(bj)) = Ad(gi, static_cast<Eigen::Index>(idx[bj]));
+            Bd_blk(ebi, 0) = Bd(gi, 0);
+            Cd_blk(0, ebi) = Cd(0, gi);
+        }
+
+        blocks_.push_back(build_block(Ad_blk, Bd_blk, Cd_blk));
     }
-    for (const auto &c : N_poly)
+}
+
+OutputFeedbackControllerFilter::Block OutputFeedbackControllerFilter::build_block(
+    const Eigen::MatrixXd &Ad_blk, const Eigen::MatrixXd &Bd_blk, const Eigen::MatrixXd &Cd_blk) const
+{
+    size_t n = static_cast<size_t>(Ad_blk.rows());
+
+    Block block;
+    block.a.assign(n, 0.0);
+    block.b.assign(n + 1, 0.0); // b[0] stays 0: no per-block feedthrough
+    block.w.assign(n, 0.0);
+
+    // Faddeev-LeVerrier: for M_1 = I, M_{k+1} = Ad_blk*M_k + c_{n-k}*I where
+    // c_{n-k} = -tr(Ad_blk*M_k)/k, this simultaneously yields:
+    //  - det(zI - Ad_blk) = z^n + c_{n-1} z^(n-1) + ... + c_0  (the block's
+    //    characteristic/denominator polynomial, valid for ANY square matrix,
+    //    diagonalizable or not: no eigendecomposition involved).
+    //  - adj(zI - Ad_blk) = sum_{k=1}^n M_k z^(n-k), so
+    //    Cd_blk*adj(zI-Ad_blk)*Bd_blk = sum_{k=1}^n (Cd_blk*M_k*Bd_blk) z^(n-k)
+    //    is exactly this block's numerator polynomial (D=0, handled by the
+    //    caller's shared Dd_ instead).
+    Eigen::MatrixXd M = Eigen::MatrixXd::Identity(n, n);
+    for (size_t k = 1; k <= n; ++k)
     {
-        max_re = std::max(max_re, std::abs(c.real()));
-        max_im = std::max(max_im, std::abs(c.imag()));
+        block.b[k] = (Cd_blk * M * Bd_blk)(0, 0);
+
+        double ck = -(Ad_blk * M).trace() / static_cast<double>(k);
+        block.a[k - 1] = ck;
+        M = Ad_blk * M + ck * Eigen::MatrixXd::Identity(n, n);
     }
-    if (max_im > tol * std::max(1.0, max_re))
+
+    // Cayley-Hamilton check: M now holds M_{n+1}, which must vanish. A large
+    // residual would mean Ad_blk itself is numerically pathological (not
+    // expected for a real, finite state-space model).
+    double resid = M.cwiseAbs().maxCoeff();
+    double scale = std::max(1.0, Ad_blk.cwiseAbs().maxCoeff());
+    if (resid > 1e-6 * scale)
     {
         throw std::runtime_error(
-            "OutputFeedbackControllerFilter: resulting transfer function is not real; "
-            "Ad must be a real, diagonalizable matrix.");
+            "OutputFeedbackControllerFilter: Cayley-Hamilton residual too large while "
+            "converting a block to transfer-function form; Ad is numerically pathological.");
     }
 
-    for (size_t k = 0; k < nx_; ++k)
-        a_[k] = D_poly[k + 1].real();
-    for (size_t k = 0; k <= nx_; ++k)
-        b_[k] = N_poly[k].real();
+    return block;
 }
 
 #if defined(__GNUC__)
@@ -178,13 +182,19 @@ bool OutputFeedbackControllerFilter::compute_control()
     output_ref_sv_.read_into(yref_buf_);
     double e = yref_buf_[0] - y_[0];
 
-    double y = (nx_ > 0) ? (b_[0] * e + w_[0]) : (b_[0] * e);
+    double y = Dd_ * e;
 
-    for (size_t i = 0; i + 1 < nx_; ++i)
-        w_[i] = b_[i + 1] * e - a_[i] * y + w_[i + 1];
+    for (auto &blk : blocks_)
+    {
+        size_t n = blk.a.size();
+        double y_blk = blk.b[0] * e + blk.w[0];
 
-    if (nx_ > 0)
-        w_[nx_ - 1] = b_[nx_] * e - a_[nx_ - 1] * y;
+        for (size_t i = 0; i + 1 < n; ++i)
+            blk.w[i] = blk.b[i + 1] * e - blk.a[i] * y_blk + blk.w[i + 1];
+        blk.w[n - 1] = blk.b[n] * e - blk.a[n - 1] * y_blk;
+
+        y += y_blk;
+    }
 
     u_[0] = y;
 
@@ -197,11 +207,18 @@ void OutputFeedbackControllerFilter::log(int i)
 
     if (logger_.enabled())
     {
-        // w_ holds the Direct-Form-II-Transposed filter state, not the
-        // original state-space coordinates; there is no cheap reconstruction
-        // of the latter here, so log it as-is (documented in the header).
+        // log_state_ holds the concatenated per-block Direct-Form-II-Transposed
+        // states, not the original state-space coordinates; there is no cheap
+        // reconstruction of the latter here, so log it as-is.
+        size_t offset = 0;
+        for (const auto &blk : blocks_)
+        {
+            std::copy(blk.w.begin(), blk.w.end(), log_state_.begin() + static_cast<std::ptrdiff_t>(offset));
+            offset += blk.w.size();
+        }
+
         std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
 
-        logger_.append_row(i, ctrl_enabled_, w_, y_, u_, u_ff_, xref_nan, yref_buf_);
+        logger_.append_row(i, ctrl_enabled_, log_state_, y_, u_, u_ff_, xref_nan, yref_buf_);
     }
 }

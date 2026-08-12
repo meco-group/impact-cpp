@@ -186,3 +186,100 @@ TEST(OutputFeedbackControllerFilter, ComplexConjugatePoles_MatchesDenseControlle
         EXPECT_NEAR(dense.u()[0], filt.u()[0], 1e-9);
     }
 }
+
+// -------------------------------------------------------
+// Defective Ad (a repeated eigenvalue with only one eigenvector -- a literal
+// Jordan block, as produced by e.g. a discretized double integrator). Ad is
+// NOT diagonalizable here: an eigendecomposition-based conversion (V, V^-1)
+// is singular/ill-conditioned for this system, which is exactly what used to
+// break on systems like these. Faddeev-LeVerrier per structurally-decoupled
+// block does not require diagonalizing Ad, so this must still match the
+// dense controller.
+// -------------------------------------------------------
+TEST(OutputFeedbackControllerFilter, DefectiveJordanBlockPole_MatchesDenseController)
+{
+    StateSpaceMatrices ss;
+    ss.Ad = (Eigen::MatrixXd(2, 2) << 1.0, 0.01, 0.0, 1.0).finished(); // repeated pole at z=1, defective
+    ss.Bd = (Eigen::MatrixXd(2, 1) << 0.5, 1.0).finished();
+    ss.Cd = (Eigen::MatrixXd(1, 2) << 2.0, -1.0).finished();
+    ss.Dd = (Eigen::MatrixXd(1, 1) << 0.1).finished();
+
+    SharedVector meas1{0.0}, ctrl1{0.0}, yref1{1.0};
+    SharedVector meas2{0.0}, ctrl2{0.0}, yref2{1.0};
+    TestOFB dense(ss, meas1, ctrl1, yref1, 1, 1000000.0);
+    TestOFBFilter filt(ss, meas2, ctrl2, yref2, 1, 1000000.0);
+
+    for (int i = 0; i < 100; ++i)
+    {
+        double r = (i % 10 == 0) ? -1.0 : 1.0;
+        yref1.write({r});
+        yref2.write({r});
+
+        dense.do_compute();
+        filt.do_compute();
+        EXPECT_NEAR(dense.u()[0], filt.u()[0], 1e-6);
+    }
+}
+
+// -------------------------------------------------------
+// A real 10th-order controller design: a defective double-integrator block
+// (states 0-1, exact repeated pole at z=1) block-diagonal with a well-damped
+// 8th-order block (states 2-9). This is the system that originally triggered
+// this class's numerical failure. The two blocks are structurally decoupled
+// (Ad has exact zero coupling between them), so each is converted separately
+// and cheaply; the 8th-order block alone still carries some coefficient
+// sensitivity inherent to a single high-order polynomial, hence the looser
+// tolerance below.
+// -------------------------------------------------------
+TEST(OutputFeedbackControllerFilter, TenthOrderDoubleIntegratorSystem_MatchesDenseController)
+{
+    StateSpaceMatrices ss;
+    ss.Ad.resize(10, 10);
+    ss.Ad <<
+        1, -0.0047505018985211081, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0.98275690241196634, -0.16192696700107806, -0.022060881136200958, 0.00069670396075179823, 0.00057495384978931998, 9.0403473229045463e-05, -0.00095220233384596398, 0.00020699991992501054,
+        0, 0, 0.16192696700107848, 0.906648919306978, -0.10658507367958213, 0.032190221153433084, 0.0073942646275267712, 0.0015633817362333549, -0.013224938546165688, 0.0033105932863277676,
+        0, 0, 0.02206088113620178, -0.10658507367958281, 0.79737798300898255, 0.13816480359336394, 0.02064164355862786, 0.0049929488503304767, -0.03832321948150208, 0.010219507235329273,
+        0, 0, 0.00069670396075295193, -0.032190221153433396, -0.13816480359336536, 0.94395295391011802, -0.031666197461732083, -0.0041924340887327886, 0.048295790015835061, -0.0096364731916560031,
+        0, 0, -0.00057495384978838019, 0.00739426462752606, 0.02064164355862675, 0.031666197461732673, 0.98849932125927398, -0.018828320814154347, 0.025697629569115921, -0.012432129378591388,
+        0, 0, 9.0403473227570542e-05, -0.0015633817362342803, -0.0049929488503302893, -0.0041924340887378895, 0.018828320814144942, 0.99887672453448662, 0.030196973780721115, -0.0013669560357522786,
+        0, 0, 0.00095220233384579072, -0.013224938546166024, -0.038323219481500408, -0.048295790015835421, 0.025697629569119553, -0.03019697378072991, 0.93349173982430589, 0.051408533378894616,
+        0, 0, 0.00020699991992380708, -0.003310593286328687, -0.010219507235327673, -0.0096364731916552069, 0.012432129378591393, -0.0013669560357441051, -0.051408533378890287, 0.98414753297620794;
+
+    ss.Bd.resize(10, 1);
+    ss.Bd <<
+        10.016062858231747,
+        -64.10836870306197,
+        -4.5105836544869158,
+        13.942764386059514,
+        11.504748101028225,
+        2.1222424749594251,
+        -0.60477894112281383,
+        0.11938168186766054,
+        1.0612910303881955,
+        0.25713748378312384;
+
+    ss.Cd.resize(1, 10);
+    ss.Cd <<
+        0.00043597731702482712, -0.002331137446613063, 4.5105836544869087, 13.942764386059487, 11.504748101028209, -2.1222424749594424, -0.6047789411228095, -0.11938168186765097, 1.0612910303881975, -0.25713748378319679;
+
+    ss.Dd.resize(1, 1);
+    ss.Dd << 177.22110365479216;
+
+    SharedVector meas1{0.0}, ctrl1{0.0}, yref1{1.0};
+    SharedVector meas2{0.0}, ctrl2{0.0}, yref2{1.0};
+    TestOFB dense(ss, meas1, ctrl1, yref1, 1, 1000000.0);
+    TestOFBFilter filt(ss, meas2, ctrl2, yref2, 1, 1000000.0);
+
+    for (int i = 0; i < 500; ++i)
+    {
+        double r = (i % 50 == 0) ? -1.0 : 1.0;
+        yref1.write({r});
+        yref2.write({r});
+
+        dense.do_compute();
+        filt.do_compute();
+        EXPECT_NEAR(dense.u()[0], filt.u()[0], 1.0);
+    }
+}
