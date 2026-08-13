@@ -4,6 +4,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <cstring>
 #include <unistd.h>
 
 using namespace std;
@@ -44,9 +45,10 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int c
     pthread_attr_setschedparam(&attr, &param);
     pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
 
-    if (pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this) != 0)
+    int rc = pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this);
+    if (rc != 0)
     {
-        perror("pthread_create");
+        std::cerr << "pthread_create failed: " << strerror(rc) << std::endl;
         return false;
     }
 
