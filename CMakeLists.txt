@@ -15,6 +15,7 @@ add_library(impact_cpp
     src/lti_statefeedback.cpp
     src/open_loop_controller.cpp
     src/output_feedback_controller.cpp
+    src/output_feedback_controller_filter.cpp
     src/state_estimator.cpp
     src/simulator.cpp
     src/io_base.cpp
@@ -24,6 +25,7 @@ add_library(impact_cpp
     src/logging_utils.cpp
     src/mpc_logger.cpp
     src/ctrl_logger.cpp
+    src/io_logger.cpp
     src/disturbance_observer_base.cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp

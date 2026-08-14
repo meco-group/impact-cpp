@@ -29,12 +29,13 @@ OutputFeedbackController::OutputFeedbackController(
       Cd_(std::move(ssmatrices.Cd)),
       Dd_(std::move(ssmatrices.Dd)),
       nx_(static_cast<int>(Ad_.rows())),
+      ny_ctrl_(static_cast<size_t>(Dd_.cols())),
       x_(nx_, 0.0),
       x_eigen_(Eigen::VectorXd::Zero(nx_)),
-      y_eigen_(Eigen::VectorXd::Zero(ny_)),
+      y_eigen_(Eigen::VectorXd::Zero(ny_ctrl_)),
       u_eigen_(Eigen::VectorXd::Zero(nu_)),
-      yref_eigen_(Eigen::VectorXd::Zero(ny_)),
-      yref_work_(ny_, 0.0),
+      yref_eigen_(Eigen::VectorXd::Zero(ny_ctrl_)),
+      yref_work_(ny_ctrl_, 0.0),
       xref_nan_(nx_, std::numeric_limits<double>::quiet_NaN())
 {
     // Configure Logger
@@ -59,9 +60,11 @@ OutputFeedbackController::OutputFeedbackController(
 
 bool OutputFeedbackController::compute_control()
 {
-    y_eigen_ = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_);
+    // Only the leading ny_ctrl_ channels of y_ (the full measurement vector, which may
+    // carry extra logging-only channels) feed the control law.
+    y_eigen_ = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_ctrl_);
     output_ref_sv_.read_into(yref_work_);
-    yref_eigen_ = Eigen::Map<Eigen::VectorXd>(yref_work_.data(), ny_);
+    yref_eigen_ = Eigen::Map<Eigen::VectorXd>(yref_work_.data(), ny_ctrl_);
     u_eigen_ = Cd_ * x_eigen_ + Dd_ * (yref_eigen_ - y_eigen_);
     x_eigen_ = Ad_ * x_eigen_ + Bd_ * (yref_eigen_ - y_eigen_);
 

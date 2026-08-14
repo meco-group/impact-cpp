@@ -6,6 +6,8 @@
 #include "shared_vector.hpp"
 #include "realtime_loop.hpp"
 
+class IOLogger;
+
 inline SharedVector io_dummy_sv;
 
 class IOBase
@@ -33,6 +35,9 @@ protected:
     std::vector<double> u_;
     std::vector<double> y_;
     RealtimeLoop rt_loop_;
+
+    /// Optional pointer to an IOLogger for cycle timing (set by subclasses).
+    IOLogger *io_logger_ = nullptr;
 
     // **Must be implemented by the user**
     // Called in IO thread
