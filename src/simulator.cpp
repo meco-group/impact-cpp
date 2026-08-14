@@ -94,7 +94,7 @@ void Simulator::run_sim_thread(bool rt_enable)
             do_measurement();
             measurement_sv_.write(y_);
         },
-        80, rt_enable);
+        80, rt_enable, RealtimeLoop::pick_rt_cpu());
 
     if (!rt_loop_running)
     {

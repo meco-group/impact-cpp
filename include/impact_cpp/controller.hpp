@@ -8,6 +8,7 @@
 #include "shared_vector.hpp"
 #include "state_estimator.hpp"
 #include "utils.hpp"
+#include "cycle_logger.hpp"
 
 class Controller
 {
@@ -49,6 +50,9 @@ protected:
     std::vector<double> u_ff_;
 
     RealtimeLoop rt_loop_;
+
+    /// Optional pointer to a logger for cycle timing (set by subclasses).
+    CycleLogger *ctrl_logger_ = nullptr;
 
     bool pre_thread_checks();
     void map_control();

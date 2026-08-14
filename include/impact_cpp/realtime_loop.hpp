@@ -1,5 +1,6 @@
 #pragma once
 #include <pthread.h>
+#include <sched.h>
 #include <atomic>
 #include <functional>
 #include <ctime>
@@ -15,9 +16,11 @@ public:
     explicit RealtimeLoop(long cycle_ns, const std::string name = "RealtimeLoop");
     ~RealtimeLoop();
 
-    bool start(LoopFunc loop_func, int priority = 80, bool rt_enable = false);
+    bool start(LoopFunc loop_func, int priority = 80, bool rt_enable = false, int cpu_affinity = -1);
     void stop();
     double cycle_sec() const;
+
+    static int pick_rt_cpu();
 
 private:
     std::string name_;

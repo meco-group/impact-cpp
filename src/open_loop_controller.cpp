@@ -16,7 +16,9 @@ OpenLoopController::OpenLoopController(
     size_t nu,
     double sampling_time_ns,
     bool enable_logging,
-    const std::string &log_prefix)
+    const std::string &log_prefix,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, nu, sampling_time_ns),
       ol_seq_(u_sequence, control_sv.size())
 {
@@ -26,10 +28,14 @@ OpenLoopController::OpenLoopController(
     y_.assign(ny, 0.0);
     u_.assign(nu, 0.0);
 
+    xref_nan_.assign(nx, std::numeric_limits<double>::quiet_NaN());
+    yref_nan_.assign(ny, std::numeric_limits<double>::quiet_NaN());
+
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("open_loop") : log_prefix;
 
-    logger_.init(final_prefix, nx, ny, nu, this->dt());
+    logger_.init(final_prefix, nx, ny, nu, this->dt(), {}, 0, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool OpenLoopController::compute_control()
@@ -43,13 +49,10 @@ bool OpenLoopController::compute_control()
     return true;
 }
 
-
 void OpenLoopController::log(int i)
 {
     if (logger_.enabled())
     {
-        std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
-        std::vector<double> yref_nan(ny_, std::numeric_limits<double>::quiet_NaN());
-        logger_.append_row(i, 1, x_, y_, u_, xref_nan, yref_nan);
+        logger_.append_row(i, 1, x_, y_, u_, xref_nan_, yref_nan_);
     }
 }

@@ -20,7 +20,9 @@ public:
         double sampling_time_ns,
         bool enable_logging = false,
         const std::string &log_prefix = "",
-        std::map<std::string, std::string> metadata = {});
+        std::map<std::string, std::string> metadata = {},
+        LoggingMode logging_mode = LoggingMode::LineByLine,
+        double log_max_duration_s = 120.0);
 
     ~LTIStateFeedback() {};
 
@@ -29,6 +31,8 @@ protected:
     SharedVector &state_ref_sv_;
 
     CtrlLogger logger_;
+
+    std::vector<double> xref_, yref_nan_; // pre-allocated log workspace
 
     // Override virtual functions
     bool compute_control() override;

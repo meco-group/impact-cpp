@@ -51,15 +51,9 @@ std::vector<double> make_u_sequence(double dt, double T, double amplitude, int r
     return sequence;
 }
 
-int main()
+int main(int argc, char **argv)
 {
-
-    bool rt_enable =
-#ifdef ENABLE_RT
-        true;
-#else
-        false;
-#endif
+    bool rt_enable = parse_rt_enable(argc, argv);
 
     signal(SIGINT, handle_sigint);
 

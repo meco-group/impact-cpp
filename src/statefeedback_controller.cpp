@@ -1,4 +1,5 @@
 #include "statefeedback_controller.hpp"
+#include "ctrl_logger.hpp"
 
 #include <iostream>
 #include <limits>
@@ -142,6 +143,8 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
     bool ok = rt_loop_.start(
         [this](int i, double dt)
         {
+            if (ctrl_logger_)
+                ctrl_logger_->log_cycle_start();
             read_measurement();
             update_state_estimate();
             check_states();
@@ -160,10 +163,13 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
                     apply_emergency_control();
                 }
             }
+            if (ctrl_logger_)
+                ctrl_logger_->log_compute_end();
             log(i);
         },
         80,
-        rt_enable);
+        rt_enable,
+        RealtimeLoop::pick_rt_cpu());
 
     if (!ok)
         std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;

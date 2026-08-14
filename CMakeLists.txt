@@ -8,8 +8,6 @@ set(CMAKE_CXX_STANDARD 17)
 # BUILDING THE IMPACT_CPP LIBRARY
 # --------------------------------
 
-option(ENABLE_RT "Enable realtime mode" OFF)
-
 add_library(impact_cpp
     src/controller.cpp
     src/statefeedback_controller.cpp
@@ -29,8 +27,6 @@ add_library(impact_cpp
     src/disturbance_observer_base.cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp
-    src/ekf_cogging_dob.cpp
-    src/ekf_cogging_offset_dob.cpp
 )
 
 # -----------------------------
@@ -63,12 +59,6 @@ target_link_libraries(impact_cpp
         Eigen3::Eigen
         ${CASADI_LIBRARY}
 )
-
-# Enable realtime mode if requested
-if(ENABLE_RT)
-    message(STATUS "Realtime mode enabled for impact_cpp")
-    target_compile_definitions(impact_cpp PRIVATE ENABLE_RT=1)
-endif()
 
 # -----------------------------------
 # INSTALL LIBRARY + HEADERS + EXPORT

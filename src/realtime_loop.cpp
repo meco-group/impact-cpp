@@ -1,6 +1,11 @@
 #include "realtime_loop.hpp"
+#include <algorithm>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
+#include <cstring>
+#include <unistd.h>
 
 using namespace std;
 
@@ -16,13 +21,18 @@ RealtimeLoop::~RealtimeLoop()
 
 // ---------------- Public Methods ----------------
 
-bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable)
+bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int cpu_affinity)
 {
     loop_func_ = loop_func;
     running_ = true;
 
     pthread_attr_t attr;
     pthread_attr_init(&attr);
+
+    std::cout << name_ << ": Starting realtime loop with cycle time " << cycle_ns_ * 1e-6 << " ms, priority " << priority
+              << ", rt_enable=" << (rt_enable ? "true" : "false")
+              << ", cpu_affinity=" << cpu_affinity
+              << std::endl;
 
     if (pthread_attr_setschedpolicy(&attr, rt_enable ? SCHED_FIFO : SCHED_OTHER) != 0)
     {
@@ -35,10 +45,20 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable)
     pthread_attr_setschedparam(&attr, &param);
     pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
 
-    if (pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this) != 0)
+    int rc = pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this);
+    if (rc != 0)
     {
-        perror("pthread_create");
+        std::cerr << "pthread_create failed: " << strerror(rc) << std::endl;
         return false;
+    }
+
+    if (cpu_affinity >= 0)
+    {
+        cpu_set_t cpuset;
+        CPU_ZERO(&cpuset);
+        CPU_SET(cpu_affinity, &cpuset);
+        if (pthread_setaffinity_np(thread_, sizeof(cpuset), &cpuset) != 0)
+            perror("pthread_setaffinity_np");
     }
 
     pthread_attr_destroy(&attr);
@@ -116,4 +136,54 @@ void RealtimeLoop::add_timespec(struct timespec *ts, long add_ns)
 double RealtimeLoop::timespec_to_sec(const struct timespec &t)
 {
     return t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+int RealtimeLoop::pick_rt_cpu()
+{
+    // Parse isolated CPUs once and cache.
+    static std::vector<int> isolated = []()
+    {
+        std::vector<int> cpus;
+        std::ifstream iso("/sys/devices/system/cpu/isolated");
+        if (!iso.is_open())
+            return cpus;
+        std::string line;
+        std::getline(iso, line);
+        if (line.empty())
+            return cpus;
+        std::istringstream ss(line);
+        std::string token;
+        while (std::getline(ss, token, ','))
+        {
+            auto dash = token.find('-');
+            if (dash != std::string::npos)
+            {
+                int lo = std::stoi(token.substr(0, dash));
+                int hi = std::stoi(token.substr(dash + 1));
+                for (int i = lo; i <= hi; ++i)
+                    cpus.push_back(i);
+            }
+            else
+            {
+                cpus.push_back(std::stoi(token));
+            }
+        }
+        return cpus;
+    }();
+
+    static std::atomic<int> next{0};
+    int idx = next.fetch_add(1);
+
+    if (!isolated.empty())
+    {
+        int cpu = isolated[idx % (int)isolated.size()];
+        std::cout << "RealtimeLoop: pinning to isolated CPU " << cpu << "\n";
+        return cpu;
+    }
+
+    // Fall back: distribute across the last online CPUs.
+    int ncpus = (int)sysconf(_SC_NPROCESSORS_ONLN);
+    int cpu = std::max(0, ncpus - 1 - idx);
+    std::cout << "RealtimeLoop: no isolated CPUs, pinning to CPU " << cpu << "\n";
+    return cpu;
 }
