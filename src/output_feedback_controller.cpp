@@ -19,7 +19,9 @@ OutputFeedbackController::OutputFeedbackController(
     double sampling_time_ns,
     bool enable_logging,
     const std::string &log_prefix,
-    const std::map<std::string, double> &extra_metadata)
+    const std::map<std::string, double> &extra_metadata,
+    LoggingMode logging_mode,
+    double log_max_duration_s)
     : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       output_ref_sv_(output_ref_sv),
       Ad_(std::move(ssmatrices.Ad)),
@@ -31,7 +33,9 @@ OutputFeedbackController::OutputFeedbackController(
       x_eigen_(Eigen::VectorXd::Zero(nx_)),
       y_eigen_(Eigen::VectorXd::Zero(ny_)),
       u_eigen_(Eigen::VectorXd::Zero(nu_)),
-      yref_eigen_(Eigen::VectorXd::Zero(ny_))
+      yref_eigen_(Eigen::VectorXd::Zero(ny_)),
+      yref_work_(ny_, 0.0),
+      xref_nan_(nx_, std::numeric_limits<double>::quiet_NaN())
 {
     // Configure Logger
     logger_.enable(enable_logging);
@@ -49,13 +53,15 @@ OutputFeedbackController::OutputFeedbackController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
+    ctrl_logger_ = &logger_;
 }
 
 bool OutputFeedbackController::compute_control()
 {
     y_eigen_ = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_);
-    yref_eigen_ = Eigen::Map<Eigen::VectorXd>(output_ref_sv_.read().data(), ny_);
+    output_ref_sv_.read_into(yref_work_);
+    yref_eigen_ = Eigen::Map<Eigen::VectorXd>(yref_work_.data(), ny_);
     u_eigen_ = Cd_ * x_eigen_ + Dd_ * (yref_eigen_ - y_eigen_);
     x_eigen_ = Ad_ * x_eigen_ + Bd_ * (yref_eigen_ - y_eigen_);
 
@@ -67,12 +73,10 @@ bool OutputFeedbackController::compute_control()
 
 void OutputFeedbackController::log(int i)
 {
-    std::vector<double> yref = output_ref_sv_.read();
+    output_ref_sv_.read_into(yref_work_);
 
     if (logger_.enabled())
     {
-        std::vector<double> xref_nan(nx_, std::numeric_limits<double>::quiet_NaN());
-
-        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, u_ff_, xref_nan, yref);
+        logger_.append_row(i, ctrl_enabled_, x_, y_, u_, u_ff_, xref_nan_, yref_work_);
     }
 }

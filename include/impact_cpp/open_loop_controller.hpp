@@ -19,13 +19,17 @@ public:
         size_t nu,
         double sampling_time_ns,
         bool enable_logging = false,
-        const std::string &log_prefix = "");
+        const std::string &log_prefix = "",
+        LoggingMode logging_mode = LoggingMode::LineByLine,
+        double log_max_duration_s = 120.0);
 
     ~OpenLoopController() {}
 
 private:
     OpenLoopSequence ol_seq_;
     CtrlLogger logger_;
+
+    std::vector<double> xref_nan_, yref_nan_; // pre-allocated log workspace
 
     bool compute_control() override;
     void log(int i) override;

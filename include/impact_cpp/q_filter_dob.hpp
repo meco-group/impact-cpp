@@ -19,7 +19,9 @@ public:
                StateSpaceMatrices Fy_ss,
                double sampling_time_ns,
                bool enable_logging = false,
-               const std::string &log_prefix = "");
+               const std::string &log_prefix = "",
+               LoggingMode logging_mode = LoggingMode::LineByLine,
+               double log_max_duration_s = 120.0);
 
     virtual ~QFilterDOB() = default;
 
@@ -35,6 +37,10 @@ private:
     Eigen::VectorXd xy_e_;
 
     std::vector<double> xu_, xy_;
+
+    // Pre-allocated workspace (avoid per-iteration heap allocations)
+    Eigen::VectorXd Fu_out_, Fy_out_, u_total_;
+    std::vector<double> x_log_work_, xref_nan_, yref_nan_;
 
     CtrlLogger logger_;
 };

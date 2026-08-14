@@ -34,6 +34,7 @@ ImpactMPC::ImpactMPC(
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string(impact_lib_name) : log_prefix;
     logger_.init(final_prefix, nx_, ny_, nu_, nx_opt_, nu_opt_, this->dt());
+    ctrl_logger_ = &logger_;
 }
 
 void ImpactMPC::load_impact_libraries(const char *impact_lib_name)
