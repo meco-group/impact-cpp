@@ -84,20 +84,6 @@ void IOLogger::log_read_control_end()
     t_read_control_end_sec_ = now_sec();
 }
 
-void IOLogger::log_ec_send_end()
-{
-    if (!enabled_)
-        return;
-    t_ec_send_end_sec_ = now_sec();
-}
-
-void IOLogger::log_ec_exchange_end()
-{
-    if (!enabled_)
-        return;
-    t_ec_exchange_end_sec_ = now_sec();
-}
-
 void IOLogger::log_io_prep_end()
 {
     if (!enabled_)
@@ -134,8 +120,6 @@ void IOLogger::append_row(int timestep)
     double checkpoints[kNumCheckpoints] = {
         t_cycle_start_sec_,
         t_read_control_end_sec_,
-        t_ec_send_end_sec_,
-        t_ec_exchange_end_sec_,
         t_io_prep_end_sec_,
         t_write_control_end_sec_,
         t_read_measurement_end_sec_,
@@ -221,8 +205,6 @@ void IOLogger::write_header(std::ofstream &f) const
     f << "timestep"
       << ",t_cycle_start"
       << ",t_read_control_end"
-      << ",t_ec_send_end"
-      << ",t_ec_exchange_end"
       << ",t_io_prep_end"
       << ",t_write_control_end"
       << ",t_read_measurement_end"

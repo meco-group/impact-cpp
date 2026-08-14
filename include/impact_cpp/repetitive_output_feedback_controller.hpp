@@ -10,6 +10,8 @@
 #include "output_feedback_controller.hpp" // StateSpaceMatrices
 
 /**
+ * WARNING: This controller is still under development and has not been fully tested yet.
+ *
  * @brief Output-feedback controller K0 with an add-on repetitive controller K_RC
  *        in parallel (Pipeleers/Demeulenaere/Swevers, Fig. 5.2, first order mu = 1).
  *

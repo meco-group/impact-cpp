@@ -25,17 +25,8 @@ public:
         LoggingMode mode = LoggingMode::Batch,
         double max_duration_s = 120.0);
 
-    /// Record the start-of-cycle timestamp (absolute CLOCK_REALTIME).
     void log_cycle_start();
-    /// Record checkpoints after each IO sub-step. Call only the ones your
-    /// loop actually performs; skipped checkpoints are logged as 0.
     void log_read_control_end();
-    /// Checkpoint right after the EtherCAT frame send (ec_send_processdata),
-    /// to split the TX side of the exchange from the RX/wait side.
-    void log_ec_send_end();
-    /// Checkpoint for the EtherCAT frame exchange (e.g. send_receive_processdata),
-    /// to be called by the IO_prep() override right after that call returns.
-    void log_ec_exchange_end();
     void log_io_prep_end();
     void log_write_control_end();
     void log_read_measurement_end();
@@ -55,7 +46,7 @@ private:
     double dt_ = 0.0;
     std::map<std::string, std::string> metadata_;
 
-    static constexpr size_t kNumCheckpoints = 8; // cycle_start + 7 stage-end checkpoints
+    static constexpr size_t kNumCheckpoints = 8;            // cycle_start + 7 stage-end checkpoints
     static constexpr size_t kRowSize = 1 + kNumCheckpoints; // timestep + checkpoints
 
     // Batch mode
@@ -66,8 +57,6 @@ private:
     // Cycle timing (absolute CLOCK_REALTIME seconds)
     double t_cycle_start_sec_ = 0.0;
     double t_read_control_end_sec_ = 0.0;
-    double t_ec_send_end_sec_ = 0.0;
-    double t_ec_exchange_end_sec_ = 0.0;
     double t_io_prep_end_sec_ = 0.0;
     double t_write_control_end_sec_ = 0.0;
     double t_read_measurement_end_sec_ = 0.0;
