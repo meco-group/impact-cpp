@@ -6,9 +6,15 @@
 #include <map>
 #include <time.h>
 
-#include "logging_mode.hpp"
+#include "cycle_logger.hpp"
 
-class CtrlLogger
+enum class LoggingMode
+{
+    LineByLine,
+    Batch
+};
+
+class CtrlLogger : public CycleLogger
 {
 public:
     CtrlLogger() {}
@@ -24,9 +30,9 @@ public:
         LoggingMode mode = LoggingMode::LineByLine,
         double max_duration_s = 120.0);
     /// Record the start-of-cycle timestamp (absolute CLOCK_REALTIME).
-    void log_cycle_start();
+    void log_cycle_start() override;
     /// Record the end-of-computation timestamp (absolute CLOCK_REALTIME).
-    void log_compute_end();
+    void log_compute_end() override;
 
     void append_row(int timestep,
                     bool ctrl_enabled,

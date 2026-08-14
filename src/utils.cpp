@@ -50,6 +50,8 @@ bool parse_rt_enable(int &argc, char **argv, const std::string &usage_extra)
         }
         else
         {
+            if (std::strncmp(argv[i], "--", 2) == 0)
+                std::cerr << "Warning: unrecognized option '" << argv[i] << "'. Use --help to see available options.\n";
             argv[write_idx++] = argv[i];
         }
     }

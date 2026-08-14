@@ -48,6 +48,8 @@ void MPCLogger::init(
           << ",dt=" << dt << "\n";
 
     file_ << "timestep";
+    file_ << ",t_cycle_start";
+    file_ << ",t_compute_end";
     file_ << ",ctrl_enabled";
     for (int i = 0; i < nx_current_; ++i)
         file_ << ",x_current_" << i;
@@ -77,6 +79,26 @@ void MPCLogger::enable(bool enable)
     enabled_ = enable;
 }
 
+void MPCLogger::log_cycle_start()
+{
+    if (!enabled_)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    t_cycle_start_sec_ = static_cast<double>(ts.tv_sec) +
+                         static_cast<double>(ts.tv_nsec) * 1e-9;
+}
+
+void MPCLogger::log_compute_end()
+{
+    if (!enabled_)
+        return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    t_compute_end_sec_ = static_cast<double>(ts.tv_sec) +
+                         static_cast<double>(ts.tv_nsec) * 1e-9;
+}
+
 void MPCLogger::append_row(
     int timestep,
     bool ctrl_enabled,
@@ -90,7 +112,9 @@ void MPCLogger::append_row(
         return;
 
     file_ << timestep;
-    file_ << "," << (ctrl_enabled ? 1 : 0);
+    file_ << std::fixed << std::setprecision(9) << "," << t_cycle_start_sec_;
+    file_ << "," << t_compute_end_sec_;
+    file_ << std::defaultfloat << "," << (ctrl_enabled ? 1 : 0);
     for (double v : x_current)
         file_ << "," << v;
     for (double v : y_current)

@@ -4,6 +4,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <cstring>
 #include <unistd.h>
 
 using namespace std;
@@ -28,6 +29,11 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int c
     pthread_attr_t attr;
     pthread_attr_init(&attr);
 
+    std::cout << name_ << ": Starting realtime loop with cycle time " << cycle_ns_ * 1e-6 << " ms, priority " << priority
+              << ", rt_enable=" << (rt_enable ? "true" : "false")
+              << ", cpu_affinity=" << cpu_affinity
+              << std::endl;
+
     if (pthread_attr_setschedpolicy(&attr, rt_enable ? SCHED_FIFO : SCHED_OTHER) != 0)
     {
         perror("pthread_attr_setschedpolicy");
@@ -39,9 +45,10 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int c
     pthread_attr_setschedparam(&attr, &param);
     pthread_attr_setinheritsched(&attr, PTHREAD_EXPLICIT_SCHED);
 
-    if (pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this) != 0)
+    int rc = pthread_create(&thread_, &attr, &RealtimeLoop::thread_trampoline, this);
+    if (rc != 0)
     {
-        perror("pthread_create");
+        std::cerr << "pthread_create failed: " << strerror(rc) << std::endl;
         return false;
     }
 
