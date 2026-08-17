@@ -14,6 +14,11 @@ using namespace std;
 #define NS_PER_SEC 1e9
 #define ENABLE_LOGGING true
 
+#define KILOBYTE (1024UL)
+#define STACK_KB 64
+#define PREFAULT_KB 16
+
+
 SimulationModel simulation_model()
 {
     using namespace casadi;
@@ -61,9 +66,9 @@ int main(int argc, char **argv)
         model.nu,
         dt * NS_PER_SEC,
         ENABLE_LOGGING);
-    simulator.run_sim_thread(rt_enable);
+    simulator.run_sim_thread(rt_enable, STACK_KB * KILOBYTE, PREFAULT_KB * KILOBYTE) ;
     usleep(100000);
-    controller.run_ctrl_thread(rt_enable);
+    controller.run_ctrl_thread(rt_enable, STACK_KB * KILOBYTE, PREFAULT_KB * KILOBYTE);
 
     // while (!g_stop)  // run until Ctrl-C
     // {

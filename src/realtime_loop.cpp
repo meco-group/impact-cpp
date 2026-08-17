@@ -21,10 +21,12 @@ RealtimeLoop::~RealtimeLoop()
 
 // ---------------- Public Methods ----------------
 
-bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int cpu_affinity)
+bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int cpu_affinity,
+                          size_t stack_size, size_t prefault_bytes)
 {
     loop_func_ = loop_func;
     running_ = true;
+    prefault_bytes_ = prefault_bytes; // stashed; consumed inside the new thread in loop()
 
     pthread_attr_t attr;
     pthread_attr_init(&attr);
@@ -33,6 +35,16 @@ bool RealtimeLoop::start(LoopFunc loop_func, int priority, bool rt_enable, int c
               << ", rt_enable=" << (rt_enable ? "true" : "false")
               << ", cpu_affinity=" << cpu_affinity
               << std::endl;
+
+    if (stack_size > 0)
+    {
+        if (pthread_attr_setstacksize(&attr, stack_size) != 0)
+        {
+            perror("pthread_attr_setstacksize");
+            return false;
+        }
+        std::cout << name_ << ": explicit stack size = " << stack_size << " bytes\n";
+    }
 
     if (pthread_attr_setschedpolicy(&attr, rt_enable ? SCHED_FIFO : SCHED_OTHER) != 0)
     {
@@ -89,10 +101,53 @@ void *RealtimeLoop::thread_trampoline(void *arg)
     return static_cast<RealtimeLoop *>(arg)->loop();
 }
 
+void RealtimeLoop::prefault_stack(size_t bytes)
+{
+    pthread_attr_t attr;
+    void *stack_addr = nullptr;
+    size_t stack_size = 0;
+
+    if (pthread_getattr_np(pthread_self(), &attr) != 0)
+    {
+        perror("pthread_getattr_np");
+        return;
+    }
+    if (pthread_attr_getstack(&attr, &stack_addr, &stack_size) != 0)
+    {
+        perror("pthread_attr_getstack");
+        pthread_attr_destroy(&attr);
+        return;
+    }
+    pthread_attr_destroy(&attr);
+
+    // bytes == 0 means "prefault the whole reserved stack" (the default).
+    size_t to_touch = (bytes == 0 || bytes > stack_size) ? stack_size : bytes;
+
+    // Leave a small margin near the top of the region (the high address,
+    // closest to where this function's own frame lives) so we don't
+    // clobber our own live locals while writing the pattern.
+    constexpr size_t kGuardMargin = 4096;
+    if (to_touch > kGuardMargin)
+        to_touch -= kGuardMargin;
+
+    // Stack grows downward from stack_addr + stack_size; stack_addr itself
+    // is the lowest address of the region (furthest from current execution),
+    // so touching upward from there is safe.
+    volatile unsigned char *base = static_cast<volatile unsigned char *>(stack_addr);
+    const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
+    for (size_t i = 0; i < to_touch; i += page)
+        base[i] = 0;
+
+    std::cout << "prefault_stack: touched " << to_touch << " of " << stack_size
+              << " reserved bytes\n";
+}
+
 void *RealtimeLoop::loop()
 {
     if (!loop_func_)
         return nullptr;
+
+    prefault_stack(prefault_bytes_);
 
     struct timespec ts, now, prev;
     clock_gettime(CLOCK_MONOTONIC, &ts);

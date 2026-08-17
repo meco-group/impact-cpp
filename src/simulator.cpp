@@ -81,7 +81,7 @@ void Simulator::init_discrete_system_dynamics(const SimulationModel &model)
     F = init_rk4(model.f, dt_sec_, model.nx, model.nu, model.nd);
 };
 
-void Simulator::run_sim_thread(bool rt_enable)
+void Simulator::run_sim_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     cout << "SIM - Start simulation thread." << endl;
 
@@ -94,7 +94,8 @@ void Simulator::run_sim_thread(bool rt_enable)
             do_measurement();
             measurement_sv_.write(y_);
         },
-        80, rt_enable, RealtimeLoop::pick_rt_cpu());
+        80, rt_enable, RealtimeLoop::pick_rt_cpu(),
+        stack_size, prefault_bytes);
 
     if (!rt_loop_running)
     {

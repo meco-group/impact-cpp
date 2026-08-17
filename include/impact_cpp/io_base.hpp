@@ -23,7 +23,9 @@ public:
           rt_loop_(cycle_ns, "IO loop") {}
 
     // Generic IO thread runner
-    void run_IO_thread(bool rt_enable = false);
+    void run_IO_thread(bool rt_enable = false,
+                       size_t stack_size = 0,
+                       size_t prefault_bytes = 0);
     void stop();
 
     // **Must be implemented and called by the user**

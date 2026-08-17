@@ -27,7 +27,9 @@ public:
     void enable() { ctrl_enabled_ = true; }
     void disable() { ctrl_enabled_ = false; }
     void set_feedforward(SharedVector &u_ff_sv);
-    virtual void run_ctrl_thread(bool rt_enable = false);
+    virtual void run_ctrl_thread(bool rt_enable = false,
+                                 size_t stack_size = 0,
+                                 size_t prefault_bytes = 0);
     void stop();
 
 protected:

@@ -6,7 +6,7 @@
 #include "realtime_loop.hpp"
 #include "io_logger.hpp"
 
-void IOBase::run_IO_thread(bool rt_enable)
+void IOBase::run_IO_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     std::cout << "IO - Starting IO thread." << std::endl;
 
@@ -34,7 +34,8 @@ void IOBase::run_IO_thread(bool rt_enable)
                 io_logger_->append_row(i);
             }
         },
-        80, rt_enable, RealtimeLoop::pick_rt_cpu());
+        80, rt_enable, RealtimeLoop::pick_rt_cpu(),
+        stack_size, prefault_bytes);
 
     if (!ok)
         std::cerr << "IO - Failed to start realtime loop!" << std::endl;

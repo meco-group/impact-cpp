@@ -128,6 +128,19 @@ if(BUILD_EXAMPLES)
 endif()
 
 
+#-----------------------------
+# BUILD PROFILING EXECUTABLE
+#-----------------------------
+option(BUILD_PROFILING "Enable building profiling targets" OFF)
+if(BUILD_PROFILING)
+    add_custom_target(profile_stack
+        COMMAND ${CMAKE_SOURCE_DIR}/scripts/profile_stacks.sh $<TARGET_FILE:double_integrator_example>
+        WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+        DEPENDS double_integrator_example
+        COMMENT "Running Valgrind Massif stack profiling and parsing output..."
+    )
+endif()
+
 # -----------------------------
 # UNINSTALL TARGET
 # -----------------------------
@@ -141,3 +154,4 @@ add_custom_target(uninstall
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake_uninstall.cmake
     COMMENT "Uninstalling impact_cpp"
 )
+

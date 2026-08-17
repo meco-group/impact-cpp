@@ -38,9 +38,9 @@ make -j
 
 Realtime scheduling (`SCHED_FIFO`) is selected at runtime with the `--enable-rt` flag:
 ```bash
-sudo ./build/sim_open_loop --enable-rt
+./build/sim_open_loop --enable-rt
 ```
-Run executable as root, or increase permissions for user.
+Run executable as root, or increase permissions for user. Enable high-priority threads for a rootless user with `scripts/set_limits_conf.sh`.
 
 ### Building and running the examples
 Run the above build command, but with example (and test) building enabled.
@@ -100,4 +100,55 @@ Include the headers as
 ```cpp
 // .cpp / .hpp
 #include <impact_cpp/impact_mpc.hpp>
+```
+
+
+## Speed and jitter
+`scripts/` provides utilities to manage kernel and cpu settings for (potential) speedup and/or realtime loop jitter reduction. 
+
+### Kernel settings
+Run 
+```
+./scripts/setup_rt_cpu.sh
+````
+to isolate cpu cores to which realtime loops are (automatically) pinned. By default settings are applied to 2 cpu cores (for a simple setup: one control loop thread and one I/O or simulator loop thread), pass a higher number to include more cores). Settings managed by this script are:
+- `isolcpus`
+- `nohz_full`
+- `rcu_nocbs`
+- `irqaffinity`
+- `idle` - ! tradeoff: `idle=poll` reduces jitter, but potentially locks the core to a lower clock frequency, which reduces the best-case computation time.
+! These settings require rebooting before becoming active.   
+Release the cpu cores (undo the effect of the settings) with
+```
+./scripts/setup_rt_cpu.sh --release-cpus
+```
+and reboot.
+
+### CPU core performance setting
+`./scripts/set_cpu_performance.sh` enables performance mode on isolated cores (or all cores is none are isolated). Effect is limited when `idle=poll` is set.  
+! This settings is set at runtime, and is undone by rebooting.
+
+### Memory locking, stack sizing, and prefaulting
+In real-time systems, code must run without unexpected delays. One common source of delay is a **page fault**—when the operating system pauses your program to fetch memory from storage or assign physical RAM. To guarantee zero page faults inside real-time loops:
+
+- **Memory Locking (`mlockall`):** Call `lock_memory()` before launching real-time threads. This tells Linux never to swap your application's assigned memory to disk. Rootless users might not have sufficient limits (check via `ulimit -l`. Set higher limits using `scripts/set_limits_conf.sh`.
+- **Stack Sizing:** Linux gives every new thread a memory stack by default (e.g. 8 MB). This default footprint is unnecessarily large and can quickly exceed your system's real-time memory limit (`RLIMIT_MEMLOCK`). Setting an explicit stack size caps virtual memory allocation to only what your thread needs.
+- **Prefaulting:** Even if memory is locked, Linux doesn't actually assign physical RAM pages until the code writes to them for the first time. Prefaulting intentionally touches every byte of stack memory during thread setup so that all page assignments happen before the real-time loop begins (and before jitter becomes important).
+
+#### How to choose stack and prefault sizes
+1. **Measure Peak Stack Usage ($S_{\text{peak}}$):** Build with `-DBUILD_PROFILING=ON` and run `cmake --build build --target profile_stack` (which uses Valgrind Massif) to record the maximum stack memory your thread consumes. Recording is written to `build/massif_report.txt`.
+2. **Set Stack Size (`stack_size`):** Provide a comfortable safety cushion (e.g., double your measured peak, with a 64 KB minimum):
+   $$\text{stack\_size} = \max(64 \text{ KB}, \text{next\_power\_of\_two}(S_{\text{peak}} \times 2))$$
+3. **Set Prefault Bytes (`prefault_bytes`):** Match your prefault allocation to your stack size so that all allocated stack pages are mapped up front:
+   $$\text{prefault\_bytes} = \text{stack\_size}$$
+
+*Example setup for a thread with a measured peak stack usage of $S_{\text{peak}} \approx 8 \text{ KB}$:*
+```cpp
+// Explicit stack size: 64 KB, Prefault size: 64 KB
+rt_loop.start(callback, priority, rt_enable, cpu_affinity, 64 * 1024, 64 * 1024);
+```
+*Passing to RealtimeLoop via Controller and Simulator (see also `examples/double_integrator/double_integrator_impact.cpp`):*
+```cpp
+simulator.run_sim_thread(rt_enable, 64 * 1024, 64 * 1024) ;
+controller.run_ctrl_thread(rt_enable, 64 * 1024, 64 * 1024);
 ```

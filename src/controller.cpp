@@ -33,7 +33,7 @@ void Controller::set_control_mapping(std::vector<std::function<double()>> contro
     manual_mapping_enabled_ = true;
 }
 
-void Controller::run_ctrl_thread(bool rt_enable)
+void Controller::run_ctrl_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     std::cout << "CTRL - Start control thread." << std::endl;
     if (!pre_thread_checks())
@@ -61,7 +61,9 @@ void Controller::run_ctrl_thread(bool rt_enable)
         },
         80,
         rt_enable,
-        RealtimeLoop::pick_rt_cpu());
+        RealtimeLoop::pick_rt_cpu(),
+        stack_size,
+        prefault_bytes);
 
     if (!ok)
         std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;

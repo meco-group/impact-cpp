@@ -131,7 +131,7 @@ void StateFeedbackController::check_states()
         this->enable();
 }
 
-void StateFeedbackController::run_ctrl_thread(bool rt_enable)
+void StateFeedbackController::run_ctrl_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     std::cout << "CTRL - Start control thread." << std::endl;
     if (!pre_thread_checks())
@@ -169,7 +169,9 @@ void StateFeedbackController::run_ctrl_thread(bool rt_enable)
         },
         80,
         rt_enable,
-        RealtimeLoop::pick_rt_cpu());
+        RealtimeLoop::pick_rt_cpu(),
+        stack_size,
+        prefault_bytes);
 
     if (!ok)
         std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;

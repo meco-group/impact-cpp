@@ -34,7 +34,9 @@ public:
     void set_x0(std::vector<double> &x0);
     std::vector<double> x();
     std::vector<double> u();
-    void run_sim_thread(bool rt_enable = false);
+    void run_sim_thread(bool rt_enable = false,
+                        size_t stack_size = 0,
+                        size_t prefault_bytes = 0);
     void stop();
 
 private:
