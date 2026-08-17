@@ -16,8 +16,8 @@ public:
     explicit RealtimeLoop(long cycle_ns, const std::string name = "RealtimeLoop");
     ~RealtimeLoop();
 
-bool start(LoopFunc loop_func, int priority, bool rt_enable, int cpu_affinity,
-           size_t stack_size = 0, size_t prefault_bytes = 0);
+    bool start(LoopFunc loop_func, int priority, bool rt_enable = false, int cpu_affinity = 0,
+               size_t stack_size = 0, size_t prefault_bytes = 0);
     void stop();
     double cycle_sec() const;
 
@@ -36,7 +36,6 @@ private:
 
     static void *thread_trampoline(void *arg);
     void *loop();
-
 
     static void add_timespec(struct timespec *ts, long add_ns);
     static double timespec_to_sec(const struct timespec &t);
