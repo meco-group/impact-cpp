@@ -105,6 +105,36 @@ void ImpactMPC::apply_zero_control()
     this->apply_control();
 }
 
+void ImpactMPC::set_param(const std::string &name, double value, int stage)
+{
+    set_param(name, std::vector<double>{value}, stage);
+}
+
+void ImpactMPC::set_param(const std::string &name, const std::vector<double> &values, int stage)
+{
+    int n_row, n_col;
+    int size_flag = impact_.get_size(mpc_struct_, "p", name.c_str(), stage, IMPACT_FULL, &n_row, &n_col);
+    if (size_flag < 0)
+    {
+        std::cerr << "ERROR: set_param: unknown parameter \"" << name << "\"" << std::endl;
+        return;
+    }
+
+    size_t expected_size = static_cast<size_t>(n_row) * static_cast<size_t>(n_col);
+    if (expected_size != values.size())
+    {
+        std::cerr << "ERROR: set_param(\"" << name << "\") expects " << expected_size
+                  << " value(s) but got " << values.size() << std::endl;
+        return;
+    }
+
+    int flag = impact_.set(mpc_struct_, "p", name.c_str(), stage, values.data(), IMPACT_FULL);
+    if (flag < 0)
+    {
+        std::cerr << "ERROR: set_param: failed to set \"" << name << "\" (impact_set returned " << flag << ")" << std::endl;
+    }
+}
+
 void ImpactMPC::log(int i)
 {
     if (logger_.enabled())
