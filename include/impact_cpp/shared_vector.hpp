@@ -12,7 +12,7 @@ public:
     SharedVector() = default;
     explicit SharedVector(size_t n)
         : buf_{std::vector<double>(n), std::vector<double>(n)}, idx_(0) {}
-    SharedVector(std::initializer_list<double> init)
+    explicit SharedVector(std::initializer_list<double> init)
         : buf_{std::vector<double>(init), std::vector<double>(init)}, idx_(0) {}
 
     void write(const std::vector<double> &v);
