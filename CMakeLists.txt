@@ -4,6 +4,9 @@ project(impact_cpp VERSION 1.0 LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)
 
+option(BUILD_WITH_TORCH "Enable building with Torch" ON)
+
+
 # --------------------------------
 # BUILDING THE IMPACT_CPP LIBRARY
 # --------------------------------
@@ -45,8 +48,6 @@ set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)  # Specific path to CasADi libra
 # find_package(CasADi REQUIRED)
 # target_link_libraries(impact_cpp PUBLIC CasADi::casadi)
 
-
-
 target_include_directories(impact_cpp
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/impact_cpp>   # in-tree build
@@ -61,6 +62,18 @@ target_link_libraries(impact_cpp
         Eigen3::Eigen
         ${CASADI_LIBRARY}
 )
+
+# -----------------------------
+# LIBTORCH (OPTIONAL)
+# -----------------------------
+if(BUILD_WITH_TORCH)
+    find_package(Torch REQUIRED)
+    target_sources(impact_cpp PRIVATE src/torch_nn_controller.cpp)
+    target_link_libraries(impact_cpp PRIVATE ${TORCH_LIBRARIES})
+    
+    # Enable C++17 requirement override if LibTorch forces dynamic standard settings
+    set_property(TARGET impact_cpp PROPERTY CXX_STANDARD 17)
+endif()
 
 # -----------------------------------
 # INSTALL LIBRARY + HEADERS + EXPORT
@@ -109,7 +122,7 @@ if(BUILD_TESTS)
     FetchContent_Declare(
         googletest
         GIT_REPOSITORY https://github.com/google/googletest.git
-        GIT_TAG        v1.14.0
+        GIT_TAG         v1.14.0
     )
     set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
     FetchContent_MakeAvailable(googletest)
@@ -154,4 +167,3 @@ add_custom_target(uninstall
     COMMAND ${CMAKE_COMMAND} -P ${CMAKE_BINARY_DIR}/cmake_uninstall.cmake
     COMMENT "Uninstalling impact_cpp"
 )
-
