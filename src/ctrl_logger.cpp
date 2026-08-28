@@ -47,7 +47,7 @@ void CtrlLogger::init(
     else // Batch
     {
         // row: timestep(1) + t_cycle_start(1) + t_compute_end(1) + ctrl_enabled(1) + x(nx) + y(ny) + u(nu) + u_ff(nu_ff) + x_ref(nx) + y_ref(ny)
-        row_size_ = 3 + 2 * nx + 2 * ny + nu + nu_ff;
+        row_size_ = 4 + 2 * nx + 2 * ny + nu + nu_ff;
         size_t capacity = static_cast<size_t>(std::ceil(max_duration_s / dt)) + 1;
         buffer_.assign(capacity * row_size_, 0.0);
         head_ = 0;
