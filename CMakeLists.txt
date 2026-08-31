@@ -68,7 +68,10 @@ target_link_libraries(impact_cpp
 # -----------------------------
 if(BUILD_WITH_TORCH)
     find_package(Torch REQUIRED)
-    target_sources(impact_cpp PRIVATE src/torch_nn_controller.cpp)
+    target_sources(impact_cpp PRIVATE
+        src/torch_nn_controller.cpp
+        src/torch_nllfr_simulator.cpp
+        )
     target_link_libraries(impact_cpp PRIVATE ${TORCH_LIBRARIES})
     
     # Enable C++17 requirement override if LibTorch forces dynamic standard settings

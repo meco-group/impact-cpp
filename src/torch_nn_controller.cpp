@@ -44,7 +44,7 @@ TorchNnController::TorchNnController(
     {
         std::cerr << "CTRL - TorchNnController: warm-up inference failed; check that "
                   << "ctrl_state_dim matches the model's STATE_DIM and that the "
-                  << "model's forward(e, x) returns a (u, x_next) tuple." << std::endl;
+                  << "model's forward(yref, y, x) returns a (u, x_next) tuple." << std::endl;
     }
 
     std::cout << "Ran a compute control warm-up inference pass successfully." << std::endl;
@@ -86,17 +86,20 @@ void TorchNnController::load_torch_model(const char *torch_model_name)
 
 void TorchNnController::allocate_buffers()
 {
-    e_buf_.assign(ny_ctrl_, 0.0f);
+    yref_buf_.assign(ny_ctrl_, 0.0f);
+    y_buf_.assign(ny_ctrl_, 0.0f);
     x_buf_.assign(nx_, 0.0f);
 
     // from_blob wraps these buffers without copying; mutating them in place
-    // each cycle is reflected in e_tensor_/x_tensor_ with no allocation.
-    e_tensor_ = torch::from_blob(e_buf_.data(), {1, static_cast<long>(ny_ctrl_)}, torch::kFloat32);
+    // each cycle is reflected in the tensors with no allocation.
+    yref_tensor_ = torch::from_blob(yref_buf_.data(), {1, static_cast<long>(ny_ctrl_)}, torch::kFloat32);
+    y_tensor_ = torch::from_blob(y_buf_.data(), {1, static_cast<long>(ny_ctrl_)}, torch::kFloat32);
     x_tensor_ = torch::from_blob(x_buf_.data(), {1, static_cast<long>(nx_)}, torch::kFloat32);
 
     inputs_.clear();
-    inputs_.reserve(2);
-    inputs_.push_back(e_tensor_);
+    inputs_.reserve(3);
+    inputs_.push_back(yref_tensor_);
+    inputs_.push_back(y_tensor_);
     inputs_.push_back(x_tensor_);
 }
 
@@ -104,12 +107,12 @@ bool TorchNnController::compute_control()
 {
     torch::NoGradGuard no_grad;
 
-    // Only the leading ny_ctrl_ channels of y_ (the full measurement vector,
-    // which may carry extra logging-only channels) feed the control law,
-    // mirroring OutputFeedbackController.
     output_ref_sv_.read_into(yref_work_);
     for (size_t i = 0; i < ny_ctrl_; ++i)
-        e_buf_[i] = static_cast<float>(yref_work_[i] - y_[i]);
+    {
+        yref_buf_[i] = static_cast<float>(yref_work_[i]);
+        y_buf_[i] = static_cast<float>(y_[i]);
+    }
 
     for (size_t i = 0; i < nx_; ++i)
         x_buf_[i] = static_cast<float>(x_[i]);
@@ -152,9 +155,6 @@ bool TorchNnController::compute_control()
         return false;
     }
 
-    // Copy element-by-element with an inline cast instead of calling
-    // tensor.to(torch::kFloat64), which would allocate a whole new tensor
-    // buffer every cycle just to change dtype.
     auto copy_tensor_to = [](const torch::Tensor &t, std::vector<double> &dst, size_t n) -> bool
     {
         if (t.scalar_type() == torch::kFloat64)
@@ -186,8 +186,6 @@ void TorchNnController::apply_zero_control()
 {
     std::fill(u_.begin(), u_.end(), 0.0);
     std::fill(u_cmd_.begin(), u_cmd_.end(), 0.0);
-    // Also reset the learned integrator state, so re-enabling the controller
-    // later doesn't resume from a stale/wound-up state.
     std::fill(x_.begin(), x_.end(), 0.0);
     this->apply_control();
 }
