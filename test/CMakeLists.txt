@@ -1,8 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
 
-# -------------------------------------------------------
-# Existing manual test executables (kept as-is)
-# -------------------------------------------------------
 add_executable(loading_impact_test
     ${CMAKE_SOURCE_DIR}/test/loading_impact_test.cpp
 )
@@ -24,6 +21,73 @@ target_include_directories(rt_loop_profile PRIVATE
     ${CMAKE_SOURCE_DIR}/include/impact_cpp
 )
 target_link_libraries(rt_loop_profile PRIVATE impact_cpp)
+
+if(BUILD_WITH_TORCH)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
+    set(FEEDFORWARD_TEST_MODEL_F64 ${CMAKE_CURRENT_BINARY_DIR}/feedforward_test_model_f64.pt)
+    set(FEEDFORWARD_TEST_MODEL_F32 ${CMAKE_CURRENT_BINARY_DIR}/feedforward_test_model_f32.pt)
+
+    add_custom_command(
+        OUTPUT ${FEEDFORWARD_TEST_MODEL_F64}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/make_test_feedforward_model.py
+                --nu 1 --ny 1 --dt 0.1 --dtype float64
+                --out ${FEEDFORWARD_TEST_MODEL_F64}
+        DEPENDS ${CMAKE_SOURCE_DIR}/test/make_test_feedforward_model.py
+        COMMENT "Generating TorchScript feedforward test fixture (float64, nu=ny=1)"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT ${FEEDFORWARD_TEST_MODEL_F32}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/make_test_feedforward_model.py
+                --nu 2 --ny 2 --dt 0.5 --dtype float32
+                --out ${FEEDFORWARD_TEST_MODEL_F32}
+        DEPENDS ${CMAKE_SOURCE_DIR}/test/make_test_feedforward_model.py
+        COMMENT "Generating TorchScript feedforward test fixture (float32, nu=ny=2)"
+        VERBATIM
+    )
+    add_custom_target(feedforward_test_models
+        DEPENDS ${FEEDFORWARD_TEST_MODEL_F64} ${FEEDFORWARD_TEST_MODEL_F32}
+    )
+
+    set(NN_CONTROLLER_TEST_MODEL ${CMAKE_CURRENT_BINARY_DIR}/nn_controller_test_model.pt)
+    add_custom_command(
+        OUTPUT ${NN_CONTROLLER_TEST_MODEL}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/make_test_nn_controller_model.py
+                --kp 1.0 --ki 1.0
+                --out ${NN_CONTROLLER_TEST_MODEL}
+        DEPENDS ${CMAKE_SOURCE_DIR}/test/make_test_nn_controller_model.py
+        COMMENT "Generating TorchScript NN controller test fixture (kp=ki=1)"
+        VERBATIM
+    )
+    add_custom_target(nn_controller_test_models
+        DEPENDS ${NN_CONTROLLER_TEST_MODEL}
+    )
+
+    set(NLLFR_TEST_MODEL ${CMAKE_CURRENT_BINARY_DIR}/nllfr_test_model.pt)
+    set(NLLFR_DISTURBANCE_TEST_MODEL ${CMAKE_CURRENT_BINARY_DIR}/nllfr_disturbance_test_model.pt)
+    add_custom_command(
+        OUTPUT ${NLLFR_TEST_MODEL}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/make_test_nllfr_model.py
+                --dt 0.01
+                --out ${NLLFR_TEST_MODEL}
+        DEPENDS ${CMAKE_SOURCE_DIR}/test/make_test_nllfr_model.py
+        COMMENT "Generating TorchScript NL-LFR test fixture (no disturbance, dt=0.01)"
+        VERBATIM
+    )
+    add_custom_command(
+        OUTPUT ${NLLFR_DISTURBANCE_TEST_MODEL}
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/test/make_test_nllfr_model.py
+                --dt 0.01 --disturbance
+                --out ${NLLFR_DISTURBANCE_TEST_MODEL}
+        DEPENDS ${CMAKE_SOURCE_DIR}/test/make_test_nllfr_model.py
+        COMMENT "Generating TorchScript NL-LFR test fixture (with disturbance, dt=0.01)"
+        VERBATIM
+    )
+    add_custom_target(nllfr_test_models
+        DEPENDS ${NLLFR_TEST_MODEL} ${NLLFR_DISTURBANCE_TEST_MODEL}
+    )
+endif()
 
 # -------------------------------------------------------
 # GTest unit tests
@@ -57,6 +121,25 @@ target_link_libraries(unit_tests PRIVATE
     impact_cpp
     GTest::gtest_main
 )
+
+if(BUILD_WITH_TORCH)
+    target_sources(unit_tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/test/test_torch_feedforward_simulator.cpp
+        ${CMAKE_SOURCE_DIR}/test/test_torch_nn_controller.cpp
+        ${CMAKE_SOURCE_DIR}/test/test_torch_nllfr_simulator.cpp
+    )
+    add_dependencies(unit_tests feedforward_test_models nn_controller_test_models nllfr_test_models)
+    target_compile_definitions(unit_tests PRIVATE
+        FEEDFORWARD_TEST_MODEL_F64_PATH="${FEEDFORWARD_TEST_MODEL_F64}"
+        FEEDFORWARD_TEST_MODEL_F32_PATH="${FEEDFORWARD_TEST_MODEL_F32}"
+        NN_CONTROLLER_TEST_MODEL_PATH="${NN_CONTROLLER_TEST_MODEL}"
+        NLLFR_TEST_MODEL_PATH="${NLLFR_TEST_MODEL}"
+        NLLFR_DISTURBANCE_TEST_MODEL_PATH="${NLLFR_DISTURBANCE_TEST_MODEL}"
+    )
+
+    target_include_directories(unit_tests PRIVATE ${TORCH_INCLUDE_DIRS})
+    target_link_libraries(unit_tests PRIVATE ${TORCH_LIBRARIES})
+endif()
 
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
