@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <algorithm>
+#include <cmath>
 #include <numeric>
 #include <stdexcept>
 
@@ -105,6 +106,17 @@ void TorchNLLFRSimulator::init(const char *torch_model_name, double sampling_tim
     load_torch_model(torch_model_name);
     nnmodel_.eval();
     std::cout << "SIM - Torch model loaded." << std::endl;
+
+    const double model_ts_s = nnmodel_.run_method("sampling_time").toDouble();
+    constexpr double kTsRelTol = 1e-6;
+    if (std::abs(model_ts_s - dt_sec_) > kTsRelTol * std::max(model_ts_s, dt_sec_))
+    {
+        std::cerr << "SIM - TorchNLLFRSimulator: sampling_time_ns implies dt=" << dt_sec_
+                  << " s, but the model was identified at ts=" << model_ts_s
+                  << " s. Pass sampling_time_ns = " << (model_ts_s * NSEC_PER_SEC)
+                  << " (or otherwise match the two)." << std::endl;
+        std::exit(1);
+    }
 
     x_.assign(nx_, 0.0);
     y_.assign(ny_, 0.0);
