@@ -118,19 +118,17 @@ void TorchNLLFRSimulator::init(const char *torch_model_name, double sampling_tim
         std::exit(1);
     }
 
-    x_.assign(nx_, 0.0);
     y_.assign(ny_, 0.0);
     u_.assign(nu_, 0.0);
     d_.assign(nd_, 0.0);
-    xnext_.assign(nx_, 0.0);
 
     allocate_tensors();
 
     try
     {
         simulate_dynamics();
-        std::fill(x_.begin(), x_.end(), 0.0);
         std::fill(y_.begin(), y_.end(), 0.0);
+        x_tensor_.zero_();
     }
     catch (const c10::Error &e)
     {
@@ -157,13 +155,10 @@ void TorchNLLFRSimulator::load_torch_model(const char *torch_model_name)
 
 void TorchNLLFRSimulator::allocate_tensors()
 {
+    x_tensor_ = torch::zeros({static_cast<int64_t>(nx_)}, dtype_);
+
     if (dtype_ == torch::kFloat64)
     {
-        // Zero-copy views directly over the double vectors -- writing new
-        // values into x_/u_/d_ each cycle (via std::copy / read_into) is
-        // visible to the tensors with no per-cycle allocation, matching the
-        // dtype used by convert_nllfr_to_libtorch.py and main.cpp.
-        x_tensor_ = torch::from_blob(x_.data(), {static_cast<int64_t>(nx_)}, torch::kFloat64);
         u_tensor_ = torch::from_blob(u_.data(), {static_cast<int64_t>(nu_)}, torch::kFloat64);
         if (has_disturbance_)
             d_tensor_ = torch::from_blob(d_.data(), {static_cast<int64_t>(nd_)}, torch::kFloat64);
@@ -172,9 +167,7 @@ void TorchNLLFRSimulator::allocate_tensors()
     {
         // float32 model: keep pre-allocated float shadow buffers and cast
         // into them each cycle in sync_input_tensors().
-        x_buf_f_.assign(nx_, 0.0f);
         u_buf_f_.assign(nu_, 0.0f);
-        x_tensor_ = torch::from_blob(x_buf_f_.data(), {static_cast<int64_t>(nx_)}, torch::kFloat32);
         u_tensor_ = torch::from_blob(u_buf_f_.data(), {static_cast<int64_t>(nu_)}, torch::kFloat32);
         if (has_disturbance_)
         {
@@ -188,15 +181,12 @@ void TorchNLLFRSimulator::sync_input_tensors()
 {
     if (dtype_ == torch::kFloat32)
     {
-        for (size_t i = 0; i < nx_; ++i)
-            x_buf_f_[i] = static_cast<float>(x_[i]);
         for (size_t i = 0; i < nu_; ++i)
             u_buf_f_[i] = static_cast<float>(u_[i]);
         if (has_disturbance_)
             for (size_t i = 0; i < nd_; ++i)
                 d_buf_f_[i] = static_cast<float>(d_[i]);
     }
-    // kFloat64 tensors already view x_/u_/d_ directly -- nothing to do.
 }
 
 bool TorchNLLFRSimulator::copy_tensor_to(const torch::Tensor &t, std::vector<double> &dst, size_t n)
@@ -223,14 +213,21 @@ bool TorchNLLFRSimulator::copy_tensor_to(const torch::Tensor &t, std::vector<dou
 
 void TorchNLLFRSimulator::set_x0(std::vector<double> &x0)
 {
-    if (x0.size() != x_.size())
+    if (x0.size() != nx_)
     {
         throw std::invalid_argument("Vector size mismatch in set_x0");
     }
-    copy(x0.begin(), x0.end(), x_.begin());
+    x_tensor_ = torch::from_blob(x0.data(), {static_cast<int64_t>(nx_)}, torch::kFloat64)
+                    .to(dtype_)
+                    .clone();
 }
 
-std::vector<double> TorchNLLFRSimulator::x() { return x_; }
+std::vector<double> TorchNLLFRSimulator::x()
+{
+    std::vector<double> out(nx_);
+    copy_tensor_to(x_tensor_, out, nx_);
+    return out;
+}
 
 std::vector<double> TorchNLLFRSimulator::u() { return u_; }
 
@@ -309,15 +306,21 @@ void TorchNLLFRSimulator::simulate_dynamics()
     const torch::Tensor &y_tensor = outputs->elements()[0].toTensor();
     const torch::Tensor &xnext_tensor = outputs->elements()[1].toTensor();
 
-    if (!copy_tensor_to(y_tensor, y_, ny_) || !copy_tensor_to(xnext_tensor, xnext_, nx_))
+    if (static_cast<size_t>(xnext_tensor.numel()) != nx_)
     {
-        std::cerr << "SIM - TorchNLLFRSimulator: unexpected step() output size/dtype "
-                     "(expected y of size "
-                  << ny_ << ", x_next of size " << nx_ << ")." << std::endl;
+        std::cerr << "SIM - TorchNLLFRSimulator: unexpected step() x_next size "
+                  << xnext_tensor.numel() << ", expected " << nx_ << "." << std::endl;
+        return;
+    }
+    if (!copy_tensor_to(y_tensor, y_, ny_))
+    {
+        std::cerr << "SIM - TorchNLLFRSimulator: unexpected step() y size/dtype "
+                     "(expected size "
+                  << ny_ << ")." << std::endl;
         return;
     }
 
-    copy(xnext_.begin(), xnext_.end(), x_.begin());
+    x_tensor_ = xnext_tensor;
 }
 
 void TorchNLLFRSimulator::stop()

@@ -28,9 +28,14 @@
  * convert_nllfr_to_libtorch.py (float64 by default -- pass torch::kFloat32
  * below if the model was exported with --dtype float32).
  *
- * Like Simulator, all state (x_) is carried internally and advanced once per
+ * Like Simulator, all state is carried internally and advanced once per
  * realtime-loop cycle; measurements are written out and control input is
- * read in each cycle.
+ * read in each cycle. The state lives purely as a `torch::Tensor`
+ * (`x_tensor_`) between cycles -- `step()`'s output tensor is taken over
+ * directly as the new state (a cheap reference-counted handle reassignment,
+ * not a data copy), so no float64<->double vector shuttling happens on the
+ * state path. `std::vector<double>` only appears at the `set_x0()`/`x()`
+ * boundary, where an actual conversion is unavoidable.
  *
  * I/O can be wired either to a single SharedVector per signal (measurement,
  * control, disturbance) or to a *list* of SharedVectors whose entries are
@@ -105,11 +110,9 @@ private:
 
     size_t nx_, nu_, ny_, nd_;
 
-    std::vector<double> x_;
     std::vector<double> y_;
     std::vector<double> u_;
     std::vector<double> d_;
-    std::vector<double> xnext_;
 
     torch::Dtype dtype_;
     torch::jit::script::Module nnmodel_;
@@ -118,7 +121,7 @@ private:
     torch::Tensor u_tensor_;
     torch::Tensor d_tensor_;
 
-    std::vector<float> x_buf_f_, u_buf_f_, d_buf_f_; // only used if dtype_ == kFloat32
+    std::vector<float> u_buf_f_, d_buf_f_; // only used if dtype_ == kFloat32
 
     void init(const char *torch_model_name, double sampling_time_ns);
     void check_io_sizes(const char *label,
