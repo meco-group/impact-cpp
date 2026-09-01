@@ -1,14 +1,15 @@
 #pragma once
 
-#include "torch_nn_simulator_base.hpp"
+#include "torch_simulator_base.hpp"
 
 /**
  * @brief Simulator for an NL-LFR model converted from `freq_statespace`,
- * built on top of TorchNnSimulatorBase.
+ * built on top of TorchSimulatorBase.
  *
- * Adds what TorchNnSimulatorBase deliberately doesn't know about: a state
- * tensor carried between cycles, and an optional exogenous disturbance
- * input. Calls the scripted method
+ * TorchSimulatorBase already handles the `x` state tensor generically
+ * (allocation, reset, set_x0()/x()); this class adds what's specific to
+ * NL-LFR: an optional exogenous disturbance input, and calling the
+ * scripted method
  *
  *     y_k, x_{k+1} = step(x_k, u_k)              // no disturbance
  *     y_k, x_{k+1} = step(x_k, u_k, d_k)          // with disturbance
@@ -24,7 +25,7 @@
  * `std::vector<double>` only appears at the `set_x0()`/`x()` boundary,
  * where an actual conversion is unavoidable.
  */
-class TorchNLLFRSimulator : public TorchNnSimulatorBase
+class TorchNLLFRSimulator : public TorchSimulatorBase
 {
 public:
     /// Model without a disturbance input: step(x, u) -> (y, x_next).
@@ -70,24 +71,19 @@ public:
                         double sampling_time_ns = CYCLE_NS_SIM,
                         torch::Dtype dtype = torch::kFloat64);
 
-    void set_x0(std::vector<double> &x0);
-    std::vector<double> x();
-
 protected:
     void allocate_tensors() override;
     void sync_input_tensors() override;
     void validate_model() override;
-    void reset_state() override;
     void simulate_dynamics() override;
 
 private:
     std::vector<SharedVector *> disturbance_svs_;
     const bool has_disturbance_;
 
-    size_t nx_, nd_;
+    size_t nd_;
 
     std::vector<double> d_;
-    torch::Tensor x_tensor_;
     torch::Tensor d_tensor_;
     std::vector<float> d_buf_f_; // only used if dtype_ == kFloat32
 

@@ -31,9 +31,9 @@ TorchFeedforwardSimulator::TorchFeedforwardSimulator(const char *torch_model_nam
                                                      size_t nu, size_t ny,
                                                      double sampling_time_ns,
                                                      torch::Dtype dtype)
-    : TorchNnSimulatorBase(measurement_svs, control_svs, nu, ny, sampling_time_ns, dtype)
+    : TorchBase(measurement_svs, control_svs, nu, ny, sampling_time_ns, dtype)
 {
-    // Nothing extra to set up -- TorchNnSimulatorBase::allocate_tensors(),
+    // Nothing extra to set up -- TorchBase::allocate_tensors(),
     // ::sync_input_tensors(), and ::simulate_dynamics() are already
     // exactly what a plain feedforward model needs.
     init(torch_model_name, sampling_time_ns);

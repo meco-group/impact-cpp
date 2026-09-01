@@ -1,23 +1,23 @@
 #pragma once
 
-#include "torch_nn_simulator_base.hpp"
+#include "torch_base.hpp"
 
 /**
  * @brief Simulator for a plain, stateless feedforward TorchScript model:
  * `y = forward(u)`.
  *
- * This is the minimal case TorchNnSimulatorBase already implements by
+ * This is the minimal case TorchBase already implements by
  * default -- this subclass only exists to expose public constructors
- * (TorchNnSimulatorBase's are protected) and call init(). It intentionally
- * overrides nothing: TorchNnSimulatorBase::simulate_dynamics() already syncs
+ * (TorchBase's are protected) and call init(). It intentionally
+ * overrides nothing: TorchBase::simulate_dynamics() already syncs
  * u_ into u_tensor_ and calls the scripted module's `forward(u) -> y`.
  *
  * If a model needs state or extra inputs, don't bend this class to fit --
- * subclass TorchNnSimulatorBase directly and override simulate_dynamics() (and
+ * subclass TorchBase directly and override simulate_dynamics() (and
  * allocate_tensors()/sync_input_tensors()/reset_state() as needed), the
  * way TorchNLLFRSimulator does.
  */
-class TorchFeedforwardSimulator : public TorchNnSimulatorBase
+class TorchFeedforwardSimulator : public TorchBase
 {
 public:
     /// Single-SharedVector-per-signal convenience overload.

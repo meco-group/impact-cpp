@@ -70,7 +70,8 @@ if(BUILD_WITH_TORCH)
     find_package(Torch REQUIRED)
     target_sources(impact_cpp PRIVATE
         src/torch_nn_controller.cpp
-        src/torch_nn_simulator_base.cpp
+        src/torch_base.cpp
+        src/torch_simulator_base.cpp
         src/torch_feedforward_simulator.cpp
         src/torch_nllfr_simulator.cpp
         )

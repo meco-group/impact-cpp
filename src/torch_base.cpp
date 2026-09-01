@@ -1,4 +1,4 @@
-#include "torch_nn_simulator_base.hpp"
+#include "torch_base.hpp"
 
 #include <iostream>
 #include <algorithm>
@@ -12,14 +12,14 @@ using namespace std;
 // multi-SharedVector constructor below.
 // ---------------------------------------------------------------------
 
-TorchNnSimulatorBase::TorchNnSimulatorBase(SharedVector &measurement_sv,
-                                           SharedVector &control_sv,
-                                           size_t nu, size_t ny,
-                                           double sampling_time_ns,
-                                           torch::Dtype dtype)
-    : TorchNnSimulatorBase(std::vector<SharedVector *>{&measurement_sv},
-                           std::vector<SharedVector *>{&control_sv},
-                           nu, ny, sampling_time_ns, dtype)
+TorchBase::TorchBase(SharedVector &measurement_sv,
+                     SharedVector &control_sv,
+                     size_t nu, size_t ny,
+                     double sampling_time_ns,
+                     torch::Dtype dtype)
+    : TorchBase(std::vector<SharedVector *>{&measurement_sv},
+                std::vector<SharedVector *>{&control_sv},
+                nu, ny, sampling_time_ns, dtype)
 {
 }
 
@@ -29,11 +29,11 @@ TorchNnSimulatorBase::TorchNnSimulatorBase(SharedVector &measurement_sv,
 // (measurement) in the order given.
 // ---------------------------------------------------------------------
 
-TorchNnSimulatorBase::TorchNnSimulatorBase(const std::vector<SharedVector *> &measurement_svs,
-                                           const std::vector<SharedVector *> &control_svs,
-                                           size_t nu, size_t ny,
-                                           double sampling_time_ns,
-                                           torch::Dtype dtype)
+TorchBase::TorchBase(const std::vector<SharedVector *> &measurement_svs,
+                     const std::vector<SharedVector *> &control_svs,
+                     size_t nu, size_t ny,
+                     double sampling_time_ns,
+                     torch::Dtype dtype)
     : control_svs_(control_svs), measurement_svs_(measurement_svs),
       nu_(nu), ny_(ny), dtype_(dtype),
       rt_loop_(sampling_time_ns, "Simulation loop")
@@ -45,9 +45,9 @@ TorchNnSimulatorBase::TorchNnSimulatorBase(const std::vector<SharedVector *> &me
     // constructor body, after setting up whatever extra members it has.
 }
 
-void TorchNnSimulatorBase::check_io_sizes(const char *label,
-                                          const std::vector<SharedVector *> &svs,
-                                          size_t expected_total)
+void TorchBase::check_io_sizes(const char *label,
+                               const std::vector<SharedVector *> &svs,
+                               size_t expected_total)
 {
     size_t total = 0;
     for (const SharedVector *sv : svs)
@@ -56,12 +56,12 @@ void TorchNnSimulatorBase::check_io_sizes(const char *label,
     if (total != expected_total)
     {
         throw std::invalid_argument(
-            std::string("TorchNnSimulatorBase: ") + label + " SharedVector(s) sum to " +
+            std::string("TorchBase: ") + label + " SharedVector(s) sum to " +
             std::to_string(total) + " elements, expected " + std::to_string(expected_total));
     }
 }
 
-void TorchNnSimulatorBase::init(const char *torch_model_name, double sampling_time_ns)
+void TorchBase::init(const char *torch_model_name, double sampling_time_ns)
 {
     dt_sec_ = sampling_time_ns / NSEC_PER_SEC;
 
@@ -85,14 +85,14 @@ void TorchNnSimulatorBase::init(const char *torch_model_name, double sampling_ti
     }
     catch (const c10::Error &e)
     {
-        std::cerr << "SIM - TorchNnSimulatorBase: warm-up step() call failed; check that "
+        std::cerr << "SIM - TorchBase: warm-up step() call failed; check that "
                      "the model's I/O dimensions and dtype match what was passed to "
                      "the constructor. "
                   << e.what() << std::endl;
     }
 }
 
-void TorchNnSimulatorBase::load_torch_model(const char *torch_model_name)
+void TorchBase::load_torch_model(const char *torch_model_name)
 {
     try
     {
@@ -106,7 +106,7 @@ void TorchNnSimulatorBase::load_torch_model(const char *torch_model_name)
     }
 }
 
-void TorchNnSimulatorBase::allocate_tensors()
+void TorchBase::allocate_tensors()
 {
     if (dtype_ == torch::kFloat64)
     {
@@ -124,7 +124,7 @@ void TorchNnSimulatorBase::allocate_tensors()
     }
 }
 
-void TorchNnSimulatorBase::sync_input_tensors()
+void TorchBase::sync_input_tensors()
 {
     if (dtype_ == torch::kFloat32)
     {
@@ -134,7 +134,7 @@ void TorchNnSimulatorBase::sync_input_tensors()
     // kFloat64: u_tensor_ already aliases u_ directly -- nothing to do.
 }
 
-bool TorchNnSimulatorBase::copy_tensor_to(const torch::Tensor &t, std::vector<double> &dst, size_t n)
+bool TorchBase::copy_tensor_to(const torch::Tensor &t, std::vector<double> &dst, size_t n)
 {
     torch::Tensor tc = t.contiguous().view({-1});
     if (static_cast<size_t>(tc.numel()) != n)
@@ -156,7 +156,7 @@ bool TorchNnSimulatorBase::copy_tensor_to(const torch::Tensor &t, std::vector<do
     return false;
 }
 
-void TorchNnSimulatorBase::simulate_dynamics()
+void TorchBase::simulate_dynamics()
 {
     torch::NoGradGuard no_grad;
 
@@ -166,15 +166,15 @@ void TorchNnSimulatorBase::simulate_dynamics()
 
     if (!copy_tensor_to(y_tensor, y_, ny_))
     {
-        std::cerr << "SIM - TorchNnSimulatorBase: unexpected forward() output size/dtype "
+        std::cerr << "SIM - TorchBase: unexpected forward() output size/dtype "
                      "(expected size "
                   << ny_ << ")." << std::endl;
     }
 }
 
-std::vector<double> TorchNnSimulatorBase::u() { return u_; }
+std::vector<double> TorchBase::u() { return u_; }
 
-void TorchNnSimulatorBase::run_sim_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
+void TorchBase::run_sim_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     cout << "SIM - Start simulation thread." << endl;
 
@@ -194,7 +194,7 @@ void TorchNnSimulatorBase::run_sim_thread(bool rt_enable, size_t stack_size, siz
     }
 }
 
-void TorchNnSimulatorBase::read_control()
+void TorchBase::read_control()
 {
     size_t offset = 0;
     for (SharedVector *sv : control_svs_)
@@ -204,7 +204,7 @@ void TorchNnSimulatorBase::read_control()
     }
 }
 
-void TorchNnSimulatorBase::write_measurement()
+void TorchBase::write_measurement()
 {
     size_t offset = 0;
     for (SharedVector *sv : measurement_svs_)
@@ -214,7 +214,7 @@ void TorchNnSimulatorBase::write_measurement()
     }
 }
 
-void TorchNnSimulatorBase::stop()
+void TorchBase::stop()
 {
     cout << "SIM - User called stop: shutting down." << endl;
     rt_loop_.stop();

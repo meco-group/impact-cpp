@@ -53,8 +53,8 @@ TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
                                          size_t nx, size_t nu, size_t ny,
                                          double sampling_time_ns,
                                          torch::Dtype dtype)
-    : TorchNnSimulatorBase(measurement_svs, control_svs, nu, ny, sampling_time_ns, dtype),
-      disturbance_svs_(), has_disturbance_(false), nx_(nx), nd_(0)
+    : TorchSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
+      disturbance_svs_(), has_disturbance_(false), nd_(0)
 {
     init(torch_model_name, sampling_time_ns);
 }
@@ -66,8 +66,8 @@ TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
                                          size_t nx, size_t nu, size_t ny, size_t nd,
                                          double sampling_time_ns,
                                          torch::Dtype dtype)
-    : TorchNnSimulatorBase(measurement_svs, control_svs, nu, ny, sampling_time_ns, dtype),
-      disturbance_svs_(disturbance_svs), has_disturbance_(true), nx_(nx), nd_(nd)
+    : TorchSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
+      disturbance_svs_(disturbance_svs), has_disturbance_(true), nd_(nd)
 {
     check_io_sizes("disturbance", disturbance_svs_, nd_);
     init(torch_model_name, sampling_time_ns);
@@ -89,9 +89,7 @@ void TorchNLLFRSimulator::validate_model()
 
 void TorchNLLFRSimulator::allocate_tensors()
 {
-    TorchNnSimulatorBase::allocate_tensors();
-
-    x_tensor_ = torch::zeros({static_cast<int64_t>(nx_)}, dtype_);
+    TorchSimulatorBase::allocate_tensors();
 
     if (!has_disturbance_)
         return;
@@ -110,7 +108,7 @@ void TorchNLLFRSimulator::allocate_tensors()
 
 void TorchNLLFRSimulator::sync_input_tensors()
 {
-    TorchNnSimulatorBase::sync_input_tensors();
+    TorchSimulatorBase::sync_input_tensors();
 
     if (has_disturbance_ && dtype_ == torch::kFloat32)
     {
@@ -118,29 +116,6 @@ void TorchNLLFRSimulator::sync_input_tensors()
             d_buf_f_[i] = static_cast<float>(d_[i]);
     }
     // kFloat64: d_tensor_ already aliases d_ directly -- nothing to do.
-}
-
-void TorchNLLFRSimulator::reset_state()
-{
-    x_tensor_.zero_();
-}
-
-void TorchNLLFRSimulator::set_x0(std::vector<double> &x0)
-{
-    if (x0.size() != nx_)
-    {
-        throw std::invalid_argument("Vector size mismatch in set_x0");
-    }
-    x_tensor_ = torch::from_blob(x0.data(), {static_cast<int64_t>(nx_)}, torch::kFloat64)
-                    .to(dtype_)
-                    .clone();
-}
-
-std::vector<double> TorchNLLFRSimulator::x()
-{
-    std::vector<double> out(nx_);
-    copy_tensor_to(x_tensor_, out, nx_);
-    return out;
 }
 
 void TorchNLLFRSimulator::read_disturbance()

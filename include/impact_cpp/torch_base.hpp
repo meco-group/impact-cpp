@@ -33,7 +33,7 @@
  * simplest case: a stateless model whose scripted `forward(u) -> y` is
  * called directly, with no arguments beyond `u`. A subclass for a plain
  * feedforward net therefore doesn't need to implement anything beyond
- * constructors that delegate to TorchNnSimulatorBase's and call `init()`.
+ * constructors that delegate to TorchBase's and call `init()`.
  * Derived classes that need more -- extra inputs, internal state carried
  * between cycles, a differently-named scripted method -- override
  * `simulate_dynamics()` (and typically `allocate_tensors()`,
@@ -42,7 +42,7 @@
  * optional disturbance input, calling a `step(x, u[, d]) -> (y, x_next)`
  * method).
  *
- * `TorchNnSimulatorBase`'s constructors are protected -- it only exists to be
+ * `TorchBase`'s constructors are protected -- it only exists to be
  * subclassed -- but it is no longer abstract: `simulate_dynamics()` is a
  * regular (non-pure) virtual with the feedforward default described
  * above.
@@ -56,10 +56,10 @@
  * model still sees a single concatenated length-6 input tensor, while each
  * controller keeps writing to its own SharedVector.
  */
-class TorchNnSimulatorBase
+class TorchBase
 {
 public:
-    virtual ~TorchNnSimulatorBase() = default;
+    virtual ~TorchBase() = default;
 
     std::vector<double> u();
 
@@ -70,20 +70,20 @@ public:
 
 protected:
     /// Single-SharedVector-per-signal convenience overload.
-    TorchNnSimulatorBase(SharedVector &measurement_sv,
-                         SharedVector &control_sv,
-                         size_t nu, size_t ny,
-                         double sampling_time_ns,
-                         torch::Dtype dtype);
+    TorchBase(SharedVector &measurement_sv,
+              SharedVector &control_sv,
+              size_t nu, size_t ny,
+              double sampling_time_ns,
+              torch::Dtype dtype);
 
     /// Measurement/control I/O split across multiple SharedVectors,
     /// concatenated/split in the order given. The sizes of measurement_svs
     /// must sum to ny and the sizes of control_svs must sum to nu.
-    TorchNnSimulatorBase(const std::vector<SharedVector *> &measurement_svs,
-                         const std::vector<SharedVector *> &control_svs,
-                         size_t nu, size_t ny,
-                         double sampling_time_ns,
-                         torch::Dtype dtype);
+    TorchBase(const std::vector<SharedVector *> &measurement_svs,
+              const std::vector<SharedVector *> &control_svs,
+              size_t nu, size_t ny,
+              double sampling_time_ns,
+              torch::Dtype dtype);
 
     std::vector<SharedVector *> control_svs_;
     std::vector<SharedVector *> measurement_svs_;
@@ -111,7 +111,7 @@ protected:
     /// allocates tensors, and does a warm-up `simulate_dynamics()` call
     /// (resetting any state afterwards). Must be called explicitly from
     /// the *derived* class's own constructor body, after its own members
-    /// are set up -- NOT from TorchNnSimulatorBase's own constructor, since
+    /// are set up -- NOT from TorchBase's own constructor, since
     /// that would dispatch to base-class stubs instead of the derived
     /// overrides (the usual C++ "no virtual calls during construction"
     /// pitfall).
@@ -120,14 +120,14 @@ protected:
     /// Allocates u_tensor_ (and its float32 shadow buffer, if needed).
     /// Derived classes override to also allocate their own tensors (e.g.
     /// state, disturbance) and size their own vectors, calling
-    /// TorchNnSimulatorBase::allocate_tensors() first.
+    /// TorchBase::allocate_tensors() first.
     virtual void allocate_tensors();
 
     /// Casts u_ into u_buf_f_ if dtype_ == kFloat32 (no-op for kFloat64,
     /// where u_tensor_ already aliases u_ directly -- see
     /// allocate_tensors()). Derived classes override to also sync their
     /// own float32 shadow buffers, calling
-    /// TorchNnSimulatorBase::sync_input_tensors() first.
+    /// TorchBase::sync_input_tensors() first.
     virtual void sync_input_tensors();
 
     /// Runs any post-load validation specific to the derived model (e.g.
