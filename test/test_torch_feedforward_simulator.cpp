@@ -78,7 +78,7 @@ TEST(TorchFeedforwardSimulator, StatelessOutputTracksLatestControl)
 // ---------------------------------------------------------------------
 // float32, multi-SharedVector constructor overload (nu=ny=2, split
 // across two length-1 SharedVectors each -- see DualMotorDrivetrainIO-
-// style wiring described in torch_base.hpp)
+// style wiring described in torch_simulator_base.hpp)
 // ---------------------------------------------------------------------
 
 TEST(TorchFeedforwardSimulator, Float32MultiSharedVectorConcatenatesAndSplits)

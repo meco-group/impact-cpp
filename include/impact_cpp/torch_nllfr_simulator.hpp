@@ -1,12 +1,12 @@
 #pragma once
 
-#include "torch_simulator_base.hpp"
+#include "torch_statespace_simulator_base.hpp"
 
 /**
  * @brief Simulator for an NL-LFR model converted from `freq_statespace`,
- * built on top of TorchSimulatorBase.
+ * built on top of TorchStateSpaceSimulatorBase.
  *
- * TorchSimulatorBase already handles the `x` state tensor generically
+ * TorchStateSpaceSimulatorBase already handles the `x` state tensor generically
  * (allocation, reset, set_x0()/x()); this class adds what's specific to
  * NL-LFR: an optional exogenous disturbance input, and calling the
  * scripted method
@@ -25,7 +25,7 @@
  * `std::vector<double>` only appears at the `set_x0()`/`x()` boundary,
  * where an actual conversion is unavoidable.
  */
-class TorchNLLFRSimulator : public TorchSimulatorBase
+class TorchNLLFRSimulator : public TorchStateSpaceSimulatorBase
 {
 public:
     /// Model without a disturbance input: step(x, u) -> (y, x_next).

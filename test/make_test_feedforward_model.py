@@ -21,7 +21,7 @@ import torch.nn as nn
 
 class FeedforwardTestModel(nn.Module):
     """y = W @ u + b, exported as TorchScript's default `forward` method --
-    exactly what TorchBase::simulate_dynamics() calls by default."""
+    exactly what TorchSimulatorBase::simulate_dynamics() calls by default."""
 
     def __init__(self, nu: int, ny: int, dt: float, dtype: torch.dtype = torch.float64):
         super().__init__()

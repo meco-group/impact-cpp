@@ -9,6 +9,7 @@
 
 #include "shared_vector.hpp"
 #include "logging_utils.hpp"
+#include "torch_utils.hpp"
 
 TorchNnController::TorchNnController(
     const char *torch_model_name,
@@ -33,7 +34,7 @@ TorchNnController::TorchNnController(
 {
     std::cout << "right before load torch model" << std::endl;
 
-    load_torch_model(torch_model_name);
+    load_torch_model(nnmodel_, torch_model_name);
     nnmodel_.eval();
 
     std::cout << "Managed to load torch model: " << torch_model_name << std::endl;
@@ -68,20 +69,6 @@ TorchNnController::TorchNnController(
 
     logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
     ctrl_logger_ = &logger_;
-}
-
-void TorchNnController::load_torch_model(const char *torch_model_name)
-{
-    try
-    {
-        nnmodel_ = torch::jit::load(torch_model_name);
-    }
-    catch (const c10::Error &e)
-    {
-        std::cerr << "ERROR: Could not load Torch model \"" << torch_model_name << "\": "
-                  << e.what() << std::endl;
-        std::exit(1);
-    }
 }
 
 void TorchNnController::allocate_buffers()
@@ -154,24 +141,6 @@ bool TorchNnController::compute_control()
                   << ", ctrl_state_dim=" << nx_ << ")" << std::endl;
         return false;
     }
-
-    auto copy_tensor_to = [](const torch::Tensor &t, std::vector<double> &dst, size_t n) -> bool
-    {
-        if (t.scalar_type() == torch::kFloat64)
-        {
-            const double *p = t.data_ptr<double>();
-            std::copy(p, p + n, dst.begin());
-            return true;
-        }
-        if (t.scalar_type() == torch::kFloat32)
-        {
-            const float *p = t.data_ptr<float>();
-            for (size_t i = 0; i < n; ++i)
-                dst[i] = static_cast<double>(p[i]);
-            return true;
-        }
-        return false;
-    };
 
     if (!copy_tensor_to(u_tensor, u_, nu_) || !copy_tensor_to(xnext_tensor, x_, nx_))
     {

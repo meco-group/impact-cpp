@@ -73,7 +73,6 @@ protected:
 
     CtrlLogger logger_;
 
-    void load_torch_model(const char *torch_model_name);
     void allocate_buffers();
 };
 

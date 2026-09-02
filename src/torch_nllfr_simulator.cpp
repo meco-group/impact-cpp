@@ -5,13 +5,9 @@
 #include <cmath>
 #include <stdexcept>
 
-using namespace std;
+#include "torch_utils.hpp"
 
-// ---------------------------------------------------------------------
-// Single-SharedVector convenience overloads: just wrap the single
-// SharedVector in a 1-element vector and delegate to the "real"
-// multi-SharedVector constructors below.
-// ---------------------------------------------------------------------
+using namespace std;
 
 TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
                                          SharedVector &measurement_sv,
@@ -41,19 +37,13 @@ TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
 {
 }
 
-// ---------------------------------------------------------------------
-// Multi-SharedVector constructors: measurement/control (/disturbance) I/O
-// is spread across several SharedVectors, concatenated (control/
-// disturbance) or split (measurement) in the order given.
-// ---------------------------------------------------------------------
-
 TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
                                          const std::vector<SharedVector *> &measurement_svs,
                                          const std::vector<SharedVector *> &control_svs,
                                          size_t nx, size_t nu, size_t ny,
                                          double sampling_time_ns,
                                          torch::Dtype dtype)
-    : TorchSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
+    : TorchStateSpaceSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
       disturbance_svs_(), has_disturbance_(false), nd_(0)
 {
     init(torch_model_name, sampling_time_ns);
@@ -66,7 +56,7 @@ TorchNLLFRSimulator::TorchNLLFRSimulator(const char *torch_model_name,
                                          size_t nx, size_t nu, size_t ny, size_t nd,
                                          double sampling_time_ns,
                                          torch::Dtype dtype)
-    : TorchSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
+    : TorchStateSpaceSimulatorBase(measurement_svs, control_svs, nx, nu, ny, sampling_time_ns, dtype),
       disturbance_svs_(disturbance_svs), has_disturbance_(true), nd_(nd)
 {
     check_io_sizes("disturbance", disturbance_svs_, nd_);
@@ -89,7 +79,7 @@ void TorchNLLFRSimulator::validate_model()
 
 void TorchNLLFRSimulator::allocate_tensors()
 {
-    TorchSimulatorBase::allocate_tensors();
+    TorchStateSpaceSimulatorBase::allocate_tensors();
 
     if (!has_disturbance_)
         return;
@@ -108,7 +98,7 @@ void TorchNLLFRSimulator::allocate_tensors()
 
 void TorchNLLFRSimulator::sync_input_tensors()
 {
-    TorchSimulatorBase::sync_input_tensors();
+    TorchStateSpaceSimulatorBase::sync_input_tensors();
 
     if (has_disturbance_ && dtype_ == torch::kFloat32)
     {
