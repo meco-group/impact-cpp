@@ -5,6 +5,7 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)
 
 option(BUILD_WITH_TORCH "Enable building with Torch" ON)
+option(BUILD_WITH_ONNX "Enable building with ONNX Runtime" ON)
 
 
 # --------------------------------
@@ -79,6 +80,46 @@ if(BUILD_WITH_TORCH)
     target_link_libraries(impact_cpp PRIVATE ${TORCH_LIBRARIES})
     
     # Enable C++17 requirement override if LibTorch forces dynamic standard settings
+    set_property(TARGET impact_cpp PROPERTY CXX_STANDARD 17)
+endif()
+
+# -----------------------------
+# ONNX RUNTIME (OPTIONAL)
+# -----------------------------
+if(BUILD_WITH_ONNX)
+    # No usable find_package(onnxruntime CONFIG) here: the prebuilt release
+    # tarball's own onnxruntimeTargets-release.cmake hardcodes a lib64/
+    # IMPORTED_LOCATION that doesn't match this release's actual lib/
+    # layout, so find_package(onnxruntime) fails with a "file does not
+    # exist" error. Point straight at the release directory instead.
+    set(ONNXRUNTIME_ROOT "/home/onnxruntime" CACHE PATH
+        "Path to the ONNX Runtime release directory (containing include/ and lib/)")
+
+    find_library(ONNXRUNTIME_LIBRARY
+        NAMES onnxruntime
+        PATHS "${ONNXRUNTIME_ROOT}/lib" "${ONNXRUNTIME_ROOT}/lib64"
+        NO_DEFAULT_PATH
+    )
+    if(NOT ONNXRUNTIME_LIBRARY)
+        message(FATAL_ERROR "libonnxruntime.so not found under ${ONNXRUNTIME_ROOT}/lib -- "
+                             "set ONNXRUNTIME_ROOT to the ONNX Runtime release directory")
+    endif()
+
+    add_library(onnxruntime SHARED IMPORTED)
+    set_target_properties(onnxruntime PROPERTIES
+        IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
+        INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_ROOT}/include"
+    )
+
+    target_sources(impact_cpp PRIVATE
+        src/onnx_utils.cpp
+        src/onnx_simulator_base.cpp
+        src/onnx_statespace_simulator_base.cpp
+        src/onnx_feedforward_simulator.cpp
+        src/onnx_nllfr_simulator.cpp
+        src/onnx_nn_controller.cpp
+        )
+    target_link_libraries(impact_cpp PRIVATE onnxruntime)
     set_property(TARGET impact_cpp PROPERTY CXX_STANDARD 17)
 endif()
 
