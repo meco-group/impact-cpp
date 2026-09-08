@@ -31,7 +31,7 @@ unit-tests:
   image: $BUILD_ENV_IMAGE
   script:
     - mkdir -p build && cd build
-    - cmake -DBUILD_TESTS=ON -DBUILD_EXAMPLES=OFF -DBUILD_WITH_TORCH=OFF ..
+    - cmake -DBUILD_TESTS=ON -DBUILD_EXAMPLES=OFF -DBUILD_WITH_TORCH=OFF -DBUILD_WITH_ONNX=OFF ..
     - make -j$(nproc) unit_tests
     - ./test/unit_tests --gtest_output=xml:gtest_results.xml
   artifacts:
