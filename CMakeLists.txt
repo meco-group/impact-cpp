@@ -118,6 +118,7 @@ if(BUILD_WITH_ONNX)
         src/onnx_feedforward_simulator.cpp
         src/onnx_nllfr_simulator.cpp
         src/onnx_nn_controller.cpp
+        src/nllfr_onnx_dob.cpp
         )
     target_link_libraries(impact_cpp PRIVATE onnxruntime)
     set_property(TARGET impact_cpp PROPERTY CXX_STANDARD 17)
