@@ -24,6 +24,7 @@ NllfrOnnxDOB::NllfrOnnxDOB(
     const Eigen::MatrixXd &L,
     const Eigen::MatrixXd &C_d,
     const Eigen::MatrixXd &C_coupled,
+    const std::vector<size_t> &meas_channels,
     double sampling_time_ns,
     bool apply_correction,
     bool enable_logging,
@@ -33,14 +34,15 @@ NllfrOnnxDOB::NllfrOnnxDOB(
     OnnxDtype dtype)
     : DisturbanceObserverBase(measurement_sv, u_fb_sv, u_sv, nu, sampling_time_ns),
       nx_(static_cast<size_t>(L.rows() - A_d.rows())), nd_(static_cast<size_t>(A_d.rows())),
-      nu_model_(nu_model), apply_correction_(apply_correction),
+      nu_model_(nu_model), ny_model_(0), meas_channels_(meas_channels),
+      apply_correction_(apply_correction),
       A_d_(A_d), L_(L), C_d_(C_d), C_coupled_(C_coupled),
       x_aug_hat_(Eigen::VectorXd::Zero(nx_ + nd_)),
       d_hat_(nu), u_total_(nu), u_coupled_hat_(nu_model - nu),
       y_hat_(ny_), x_next_hat_(nx_), d_state_next_(nd_), innovation_(ny_),
       mem_info_(Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault)),
       dtype_(dtype),
-      x_in_(nx_, 0.0), u_in_(nu_model_, 0.0), y_out_(ny_, 0.0), x_next_out_(nx_, 0.0),
+      x_in_(nx_, 0.0), u_in_(nu_model_, 0.0), y_out_(), x_next_out_(nx_, 0.0),
       x_log_(nx_ + nd_, 0.0)
 {
     if (A_d_.rows() != A_d_.cols())
@@ -54,6 +56,10 @@ NllfrOnnxDOB::NllfrOnnxDOB(
     if (static_cast<size_t>(C_coupled_.rows()) != nu_model_ - nu ||
         static_cast<size_t>(C_coupled_.cols()) != nx_ + nd_)
         throw std::invalid_argument("NllfrOnnxDOB: C_coupled must be (nu_model-nu) x (nx+nd)");
+    if (meas_channels_.size() != ny_)
+        throw std::invalid_argument(
+            "NllfrOnnxDOB: meas_channels must have one entry per measured channel "
+            "(ny = measurement SharedVector size), naming the model output each maps to");
 
     if (dtype_ == OnnxDtype::Float32)
     {
@@ -78,6 +84,38 @@ NllfrOnnxDOB::NllfrOnnxDOB(
 
     load_and_validate_model(onnx_model_name, sampling_time_ns);
 }
+
+namespace
+{
+    // Total element count of a named model input/output, or 0 if it isn't
+    // present / has a dynamic (non-positive) dimension.
+    size_t tensor_numel(const Ort::Session &s, const char *name, bool is_input)
+    {
+        Ort::AllocatorWithDefaultOptions allocator;
+        size_t count = is_input ? s.GetInputCount() : s.GetOutputCount();
+
+        for (size_t i = 0; i < count; ++i)
+        {
+            Ort::AllocatedStringPtr n = is_input ? s.GetInputNameAllocated(i, allocator)
+                                                 : s.GetOutputNameAllocated(i, allocator);
+            if (std::string(n.get()) != name)
+                continue;
+
+            Ort::TypeInfo info = is_input ? s.GetInputTypeInfo(i) : s.GetOutputTypeInfo(i);
+            std::vector<int64_t> shape = info.GetTensorTypeAndShapeInfo().GetShape();
+
+            size_t numel = 1;
+            for (int64_t d : shape)
+            {
+                if (d <= 0)
+                    return 0; // dynamic axis -- can't validate statically
+                numel *= static_cast<size_t>(d);
+            }
+            return numel;
+        }
+        return 0;
+    }
+} // namespace
 
 void NllfrOnnxDOB::load_and_validate_model(const char *onnx_model_name, double sampling_time_ns)
 {
@@ -106,6 +144,57 @@ void NllfrOnnxDOB::load_and_validate_model(const char *onnx_model_name, double s
                   << " (or otherwise match the two)." << std::endl;
         std::exit(1);
     }
+
+    // Cross-check the shapes this class assumes against the model's actual
+    // tensor widths. Getting any of these wrong used to surface only as a
+    // per-cycle copy_tensor_to() warning on stderr, leaving the affected
+    // buffer silently at zero -- for "y" that meant an innovation of
+    // y_meas - 0, i.e. no observer at all. Fail loudly at startup instead.
+    struct Check
+    {
+        const char *name;
+        bool is_input;
+        size_t expected;
+        const char *source;
+    };
+    const Check checks[] = {
+        {"x", true, nx_, "L.rows() - A_d.rows()"},
+        {"u", true, nu_model_, "the nu_model constructor argument"},
+        {"x_next", false, nx_, "L.rows() - A_d.rows()"}};
+
+    for (const Check &c : checks)
+    {
+        size_t actual = tensor_numel(nnmodel_, c.name, c.is_input);
+        if (actual != c.expected)
+        {
+            std::cerr << "DOB - NllfrOnnxDOB: model \"" << c.name << "\" "
+                      << (c.is_input ? "input" : "output") << " has " << actual
+                      << " element(s), but " << c.expected << " was expected from "
+                      << c.source << "." << std::endl;
+            std::exit(1);
+        }
+    }
+
+    ny_model_ = tensor_numel(nnmodel_, "y", /*is_input=*/false);
+    if (ny_model_ < ny_)
+    {
+        std::cerr << "DOB - NllfrOnnxDOB: model \"y\" output has " << ny_model_
+                  << " element(s), fewer than the " << ny_
+                  << " measured channel(s) this DOB reads." << std::endl;
+        std::exit(1);
+    }
+    y_out_.assign(ny_model_, 0.0);
+
+    for (size_t i = 0; i < meas_channels_.size(); ++i)
+    {
+        if (meas_channels_[i] >= ny_model_)
+        {
+            std::cerr << "DOB - NllfrOnnxDOB: meas_channels[" << i << "] = "
+                      << meas_channels_[i] << " is out of range for a model with "
+                      << ny_model_ << " output(s)." << std::endl;
+            std::exit(1);
+        }
+    }
 }
 
 void NllfrOnnxDOB::step_model()
@@ -128,14 +217,19 @@ void NllfrOnnxDOB::step_model()
                                                    input_names.data(), input_values.data(), input_values.size(),
                                                    output_names, 2);
 
-    if (!copy_tensor_to(outputs[0], y_out_, ny_))
+    if (!copy_tensor_to(outputs[0], y_out_, ny_model_))
         std::cerr << "DOB - NllfrOnnxDOB: unexpected \"y\" output size/dtype (expected size "
-                  << ny_ << ")." << std::endl;
+                  << ny_model_ << ")." << std::endl;
     if (!copy_tensor_to(outputs[1], x_next_out_, nx_))
         std::cerr << "DOB - NllfrOnnxDOB: unexpected \"x_next\" output size/dtype (expected size "
                   << nx_ << ")." << std::endl;
 
-    y_hat_ = Eigen::Map<const Eigen::VectorXd>(y_out_.data(), ny_);
+    // Gather only the model outputs this DOB actually measures, in the order
+    // of the measurement SharedVector, so the innovation lines up with the
+    // C_y/D_yu rows L was designed against.
+    for (size_t i = 0; i < ny_; ++i)
+        y_hat_[i] = y_out_[meas_channels_[i]];
+
     x_next_hat_ = Eigen::Map<const Eigen::VectorXd>(x_next_out_.data(), nx_);
 }
 

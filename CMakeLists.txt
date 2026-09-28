@@ -31,6 +31,7 @@ add_library(impact_cpp
     src/ctrl_logger.cpp
     src/io_logger.cpp
     src/disturbance_observer_base.cpp
+    src/prefilter.cpp
     src/q_filter_dob.cpp
     src/luenberger_dob.cpp
 )

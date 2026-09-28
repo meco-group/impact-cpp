@@ -60,9 +60,24 @@
 // the full derivation and the offline design of A_d/L/C_d/C_coupled from
 // the model's BLA (best linear approximation).
 //
+// Models with more outputs than this DOB measures (ny_model > ny): the ONNX
+// model always returns a full ny_model-sized "y", but only the sensors this
+// DOB actually reads may enter the innovation. meas_channels names, in the
+// order of the measurement SharedVector, which model output each measured
+// channel corresponds to -- e.g. a DOB wired to motor 2's encoder on a
+// 3-output drivetrain model passes {1}, and one reading all three passes
+// {0, 1, 2}. It is the runtime counterpart of the design script's meas_ch:
+// the rows of C_y/D_yu that L was designed against MUST be exactly these
+// channels, in this order, or the gain is being applied to the wrong
+// innovation. There is deliberately no default -- ny alone cannot tell the
+// two cases apart, and guessing "the first ny outputs" silently corrects
+// against the wrong sensor.
+//
 // nx is inferred from L.rows() - A_d.rows(), nd from A_d.rows(). nu_model
 // must be passed explicitly (it isn't derivable from nx/nd/ny/nu) and must
-// be >= nu.
+// be >= nu. nx, nu_model and ny_model are all cross-checked against the
+// loaded model's actual tensor widths at construction, so a mismatch is a
+// hard startup error rather than a per-cycle warning.
 
 class NllfrOnnxDOB : public DisturbanceObserverBase
 {
@@ -77,6 +92,7 @@ public:
                  const Eigen::MatrixXd &L,
                  const Eigen::MatrixXd &C_d,
                  const Eigen::MatrixXd &C_coupled,
+                 const std::vector<size_t> &meas_channels,
                  double sampling_time_ns,
                  bool apply_correction = true,
                  bool enable_logging = false,
@@ -94,6 +110,8 @@ protected:
 private:
     size_t nx_, nd_;
     size_t nu_model_;
+    size_t ny_model_; // full width of the model's "y" (>= ny_), read from the model
+    std::vector<size_t> meas_channels_;
     bool apply_correction_;
 
     Eigen::MatrixXd A_d_, L_, C_d_, C_coupled_;
@@ -111,6 +129,9 @@ private:
     // u_in_/u_in_f_ are nu_model_-sized: the first nu_ entries hold u_total,
     // the trailing (nu_model_ - nu_) hold u_coupled_hat, both rewritten each
     // cycle in compute_control().
+    // y_out_ is ny_model_-sized (the model's full output); step_model() gathers
+    // meas_channels_ out of it into the ny_-sized y_hat_. It is sized in
+    // load_and_validate_model(), once the model's actual output width is known.
     std::vector<double> x_in_, u_in_, y_out_, x_next_out_;
     std::vector<float> x_in_f_, u_in_f_;
 
