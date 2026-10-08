@@ -38,11 +38,11 @@ Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv,
     d_.assign(model.nd, 0.0);
     xnext_.assign(model.nx, 0.0);
 
-    F_arg_numeric_ = {&x_[0], &u_[0], &d_[0]};
-    F_res_numeric_ = {&xnext_[0]};
+    F_arg_numeric_ = {x_.data(), u_.data(), d_.data()};
+    F_res_numeric_ = {xnext_.data()};
 
-    h_arg_numeric_ = {&x_[0]};
-    h_res_numeric_ = {&y_[0]};
+    h_arg_numeric_ = {x_.data()};
+    h_res_numeric_ = {y_.data()};
 }
 
 Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv, SharedVector &control_sv, SharedVector &disturbance_sv, double sampling_time_ns)
@@ -56,11 +56,11 @@ Simulator::Simulator(const SimulationModel &model, SharedVector &measurement_sv,
     d_.assign(model.nd, 0.0);
     xnext_.assign(model.nx, 0.0);
 
-    F_arg_numeric_ = {&x_[0], &u_[0], &d_[0]};
-    F_res_numeric_ = {&xnext_[0]};
+    F_arg_numeric_ = {x_.data(), u_.data(), d_.data()};
+    F_res_numeric_ = {xnext_.data()};
 
-    h_arg_numeric_ = {&x_[0]};
-    h_res_numeric_ = {&y_[0]};
+    h_arg_numeric_ = {x_.data()};
+    h_res_numeric_ = {y_.data()};
 }
 
 void Simulator::set_x0(std::vector<double> &x0)
@@ -81,7 +81,7 @@ void Simulator::init_discrete_system_dynamics(const SimulationModel &model)
     F = init_rk4(model.f, dt_sec_, model.nx, model.nu, model.nd);
 };
 
-void Simulator::run_sim_thread(bool rt_enable)
+void Simulator::run_sim_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     cout << "SIM - Start simulation thread." << endl;
 
@@ -94,7 +94,8 @@ void Simulator::run_sim_thread(bool rt_enable)
             do_measurement();
             measurement_sv_.write(y_);
         },
-        80, rt_enable, RealtimeLoop::pick_rt_cpu());
+        80, rt_enable, RealtimeLoop::pick_rt_cpu(),
+        stack_size, prefault_bytes);
 
     if (!rt_loop_running)
     {

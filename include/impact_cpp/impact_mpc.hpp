@@ -26,6 +26,9 @@ public:
 
     ~ImpactMPC() = default;
 
+    void set_param(const std::string &name, double value, int stage = IMPACT_EVERYWHERE);
+    void set_param(const std::string &name, const std::vector<double> &values, int stage = IMPACT_EVERYWHERE);
+
 private:
     std::vector<double> x_opt_;
     std::vector<double> u_opt_;

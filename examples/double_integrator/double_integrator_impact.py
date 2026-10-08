@@ -2,7 +2,7 @@ import impact as im
 import casadi as ca
 import matplotlib.pyplot as plt
 
-CL_SIM = True
+CL_SIM = False
 EXPORT = True
 
 
@@ -13,12 +13,13 @@ p = x[0]
 v = x[1]
 u = mpc.control()
 x0 = mpc.parameter("x_current", 2)
+umax = mpc.parameter("umax", 1)
 
 rhs = ca.vertcat(v, u)
 mpc.set_der(x, rhs)
 
 mpc.subject_to(mpc.at_t0(x) == x0)
-mpc.subject_to(-2 <= (u <= 2))
+mpc.subject_to((-umax <= u) <= umax)
 mpc.subject_to((-0.5 <= v) <= 0.5, include_first=False)
 
 
@@ -45,6 +46,7 @@ mpc.solver(
 )
 
 mpc.set_value(x0, ca.vertcat(1, 0))
+mpc.set_value(umax, 0.5)
 
 sol = mpc.solve()
 

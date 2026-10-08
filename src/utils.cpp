@@ -3,6 +3,8 @@
 #include <iostream>
 #include <signal.h>
 #include <vector>
+#include <stdexcept>
+#include <sys/mman.h>
 
 volatile sig_atomic_t g_stop = 0;
 
@@ -63,3 +65,24 @@ bool parse_rt_enable(int &argc, char **argv, const std::string &usage_extra)
 
     return rt_enable;
 }
+
+void print_memory_footprint()
+{
+    std::ifstream status("/proc/self/status");
+    std::string line;
+    while (std::getline(status, line))
+    {
+        if (line.rfind("VmSize", 0) == 0 || line.rfind("VmRSS", 0) == 0)
+            std::cerr << line << "\n";
+    }
+}
+
+ void lock_memory() {
+   int ret = mlockall(MCL_CURRENT | MCL_FUTURE);
+   if (ret) {
+     std::cerr << "Warning: mlockall failed (" << std::strerror(errno)
+               << "). Memory will not be locked. "
+               << "Increase RLIMIT_MEMLOCK (ulimit -l) for real-time operation."
+               << std::endl;
+   }
+ }

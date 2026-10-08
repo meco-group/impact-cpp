@@ -14,6 +14,10 @@ using namespace std;
 #define NS_PER_SEC 1e9
 #define ENABLE_LOGGING true
 
+#define KILOBYTE (1024UL)
+#define STACK_KB 64
+#define PREFAULT_KB 16
+
 SimulationModel simulation_model()
 {
     using namespace casadi;
@@ -61,9 +65,17 @@ int main(int argc, char **argv)
         model.nu,
         dt * NS_PER_SEC,
         ENABLE_LOGGING);
-    simulator.run_sim_thread(rt_enable);
+
+    // Set a scalar OCP parameter (defined via mpc.parameter("vmax", 1) in the
+    // generating Python script). Must be called after the controller (and thus
+    // the impact library) has been constructed/loaded.
+    controller.set_param("umax", 0.5);
+    // Vector parameters work the same way, e.g.:
+    // controller.set_param("some_vector_param", std::vector<double>{1.0, 2.0, 3.0});
+
+    simulator.run_sim_thread(rt_enable, STACK_KB * KILOBYTE, PREFAULT_KB * KILOBYTE);
     usleep(100000);
-    controller.run_ctrl_thread(rt_enable);
+    controller.run_ctrl_thread(rt_enable, STACK_KB * KILOBYTE, PREFAULT_KB * KILOBYTE);
 
     // while (!g_stop)  // run until Ctrl-C
     // {
