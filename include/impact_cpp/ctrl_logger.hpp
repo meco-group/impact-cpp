@@ -21,12 +21,17 @@ public:
     ~CtrlLogger();
     void enable(bool enable);
     bool enabled() const { return enabled_; }
+    // An empty log_directory preserves the default <current working directory>/log.
     void init(
         const std::string &base_name,
         size_t nx, size_t ny, size_t nu,
         double dt,
         const std::map<std::string, std::string> &metadata = {},
         size_t nu_ff = 0,
+        // Ahead of mode/max_duration_s: callers that pass a directory
+        // generally do not care about the buffering strategy, and this is the
+        // position they already use.
+        const std::string &log_directory = "",
         LoggingMode mode = LoggingMode::LineByLine,
         double max_duration_s = 120.0);
     /// Record the start-of-cycle timestamp (absolute CLOCK_REALTIME).

@@ -66,7 +66,7 @@ Prefilter::Prefilter(
     }
 
     logger_.init(final_prefix, x_log_work_.size(), y_log_work_.size(), u_log_work_.size(),
-                 this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+                 this->dt(), metadata, 0, "" /*log_directory*/, logging_mode, log_max_duration_s);
     ctrl_logger_ = &logger_;
 
     prime_outputs();

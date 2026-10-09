@@ -33,7 +33,11 @@ public:
                              const std::string &log_prefix = "",
                              const std::map<std::string, double> &extra_metadata = {},
                              LoggingMode logging_mode = LoggingMode::LineByLine,
-                             double log_max_duration_s = 120.0);
+                             double log_max_duration_s = 120.0,
+                             // Last, so the existing callers that pass
+                             // logging_mode/log_max_duration_s positionally
+                             // keep working.
+                             const std::string &log_directory = "");
 
     virtual ~OutputFeedbackController() = default;
 

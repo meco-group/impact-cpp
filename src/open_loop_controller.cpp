@@ -18,7 +18,8 @@ OpenLoopController::OpenLoopController(
     bool enable_logging,
     const std::string &log_prefix,
     LoggingMode logging_mode,
-    double log_max_duration_s)
+    double log_max_duration_s,
+    const std::string &log_directory)
     : StateFeedbackController(measurement_sv, control_sv, state_estimator, nx, nu, sampling_time_ns),
       ol_seq_(u_sequence, control_sv.size())
 {
@@ -34,7 +35,8 @@ OpenLoopController::OpenLoopController(
     logger_.enable(enable_logging);
     std::string final_prefix = log_prefix.empty() ? std::string("open_loop") : log_prefix;
 
-    logger_.init(final_prefix, nx, ny, nu, this->dt(), {}, 0, logging_mode, log_max_duration_s);
+    logger_.init(final_prefix, nx, ny, nu, this->dt(), {}, 0, log_directory, logging_mode,
+                 log_max_duration_s);
     ctrl_logger_ = &logger_;
 }
 

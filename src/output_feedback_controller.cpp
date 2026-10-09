@@ -21,7 +21,8 @@ OutputFeedbackController::OutputFeedbackController(
     const std::string &log_prefix,
     const std::map<std::string, double> &extra_metadata,
     LoggingMode logging_mode,
-    double log_max_duration_s)
+    double log_max_duration_s,
+    const std::string &log_directory)
     : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       output_ref_sv_(output_ref_sv),
       Ad_(std::move(ssmatrices.Ad)),
@@ -54,7 +55,8 @@ OutputFeedbackController::OutputFeedbackController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, log_directory, logging_mode,
+                 log_max_duration_s);
     ctrl_logger_ = &logger_;
 }
 

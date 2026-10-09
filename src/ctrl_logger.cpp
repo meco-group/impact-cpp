@@ -15,6 +15,7 @@ void CtrlLogger::init(
     double dt,
     const std::map<std::string, std::string> &metadata,
     size_t nu_ff,
+    const std::string &log_directory,
     LoggingMode mode,
     double max_duration_s)
 {
@@ -29,7 +30,9 @@ void CtrlLogger::init(
     metadata_ = metadata;
     mode_ = mode;
 
-    fs::path log_dir = fs::current_path() / "log";
+    fs::path log_dir = log_directory.empty()
+                           ? fs::current_path() / "log"
+                           : fs::path(log_directory);
     if (!fs::exists(log_dir))
     {
         fs::create_directories(log_dir);

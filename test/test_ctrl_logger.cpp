@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
+#include <filesystem>
 #include <fstream>
 #include <string>
 #include "ctrl_logger.hpp"
+
+namespace fs = std::filesystem;
 
 TEST(CtrlLogger, DisabledInitIsNoOp)
 {
@@ -19,9 +22,28 @@ TEST(CtrlLogger, EnabledInitCreatesFile)
     logger.init("unit_test", 2, 1, 1, 0.01);
 
     EXPECT_FALSE(logger.filename().empty());
+    EXPECT_EQ(fs::path(logger.filename()).parent_path(), fs::current_path() / "log");
 
     std::ifstream f(logger.filename());
     EXPECT_TRUE(f.is_open());
+}
+
+TEST(CtrlLogger, EnabledInitCreatesFileInCustomDirectory)
+{
+    const fs::path log_directory = fs::temp_directory_path() / "impact_cpp_ctrl_logger_test";
+    fs::remove_all(log_directory);
+
+    {
+        CtrlLogger logger;
+        logger.enable(true);
+        logger.init("unit_test_custom_dir", 1, 1, 1, 0.01, {}, 0, log_directory.string());
+
+        const fs::path filename = logger.filename();
+        EXPECT_EQ(filename.parent_path(), log_directory);
+        EXPECT_TRUE(fs::exists(filename));
+    }
+
+    fs::remove_all(log_directory);
 }
 
 TEST(CtrlLogger, AppendRowWritesData)
@@ -82,7 +104,7 @@ TEST(CtrlLogger, MetadataAppearsInFile)
 TEST(CtrlLogger, BatchMode_DisabledIsNoOp)
 {
     CtrlLogger logger;
-    logger.init("batch_noop", 1, 1, 1, 0.01, {}, 0, LoggingMode::Batch);
+    logger.init("batch_noop", 1, 1, 1, 0.01, {}, 0, "", LoggingMode::Batch);
     EXPECT_TRUE(logger.filename().empty());
     EXPECT_EQ(logger.rows_logged(), 0u);
 }
@@ -91,7 +113,7 @@ TEST(CtrlLogger, BatchMode_RowsLoggedCounts)
 {
     CtrlLogger logger;
     logger.enable(true);
-    logger.init("batch_count", 1, 1, 1, 0.01, {}, 0, LoggingMode::Batch, 1.0);
+    logger.init("batch_count", 1, 1, 1, 0.01, {}, 0, "", LoggingMode::Batch, 1.0);
 
     logger.append_row(0, true, {1.0}, {2.0}, {3.0}, {4.0}, {5.0});
     logger.append_row(1, true, {1.0}, {2.0}, {3.0}, {4.0}, {5.0});
@@ -104,7 +126,7 @@ TEST(CtrlLogger, BatchMode_FlushWritesAllRows)
     {
         CtrlLogger logger;
         logger.enable(true);
-        logger.init("batch_flush", 1, 1, 1, 0.01, {}, 0, LoggingMode::Batch, 1.0);
+        logger.init("batch_flush", 1, 1, 1, 0.01, {}, 0, "", LoggingMode::Batch, 1.0);
         fname = logger.filename();
 
         logger.append_row(0, true, {10.0}, {20.0}, {30.0}, {40.0}, {50.0});
@@ -125,7 +147,7 @@ TEST(CtrlLogger, BatchMode_FlushResetsRowCount)
 {
     CtrlLogger logger;
     logger.enable(true);
-    logger.init("batch_reset", 1, 1, 1, 0.01, {}, 0, LoggingMode::Batch, 1.0);
+    logger.init("batch_reset", 1, 1, 1, 0.01, {}, 0, "", LoggingMode::Batch, 1.0);
 
     logger.append_row(0, true, {1.0}, {2.0}, {3.0}, {4.0}, {5.0});
     EXPECT_EQ(logger.rows_logged(), 1u);
@@ -139,7 +161,7 @@ TEST(CtrlLogger, BatchMode_MetadataInFlushedFile)
     {
         CtrlLogger logger;
         logger.enable(true);
-        logger.init("batch_meta", 1, 1, 1, 0.001, {{"controller", "dob"}}, 0,
+        logger.init("batch_meta", 1, 1, 1, 0.001, {{"controller", "dob"}}, 0, "",
                     LoggingMode::Batch, 0.1);
         fname = logger.filename();
         logger.append_row(0, true, {1.0}, {2.0}, {3.0}, {4.0}, {5.0});

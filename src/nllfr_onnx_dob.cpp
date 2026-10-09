@@ -79,7 +79,7 @@ NllfrOnnxDOB::NllfrOnnxDOB(
     xref_nan_.assign(x_log_.size(), std::numeric_limits<double>::quiet_NaN());
     yref_nan_.assign(ny_, std::numeric_limits<double>::quiet_NaN());
 
-    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+    logger_.init(prefix, x_log_.size(), ny_, nu_, this->dt(), metadata, 0, "" /*log_directory*/, logging_mode, log_max_duration_s);
     ctrl_logger_ = &logger_;
 
     load_and_validate_model(onnx_model_name, sampling_time_ns);

@@ -21,7 +21,8 @@ public:
         bool enable_logging = false,
         const std::string &log_prefix = "",
         LoggingMode logging_mode = LoggingMode::LineByLine,
-        double log_max_duration_s = 120.0);
+        double log_max_duration_s = 120.0,
+        const std::string &log_directory = "");
 
     ~OpenLoopController() {}
 
