@@ -33,9 +33,51 @@ void Controller::set_control_mapping(std::vector<std::function<double()>> contro
     manual_mapping_enabled_ = true;
 }
 
+/*
+The control cycle, in three phases. Calling them back to back reproduces
+exactly the sequence this class has always run; a SyncLoop instead calls each
+phase across all of its participants before moving on to the next, which is
+what makes the measurements, the computations and the writes line up.
+*/
+void Controller::ctrl_sense(int)
+{
+    if (ctrl_logger_)
+        ctrl_logger_->log_cycle_start();
+    read_measurement();
+}
+
+void Controller::ctrl_compute(int)
+{
+    if (ctrl_enabled_)
+    {
+        u_.assign(nu_, 0.0);
+        // The base class has always ignored this return value; subclasses
+        // that care (StateFeedbackController) act on it in ctrl_actuate().
+        compute_ok_ = compute_control();
+        apply_feedforward();
+        map_control();
+    }
+}
+
+void Controller::ctrl_actuate(int i)
+{
+    if (ctrl_enabled_)
+        apply_control();
+    if (ctrl_logger_)
+        ctrl_logger_->log_compute_end();
+    log(i);
+}
+
 void Controller::run_ctrl_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     std::cout << "CTRL - Start control thread." << std::endl;
+    if (loop_attached_)
+    {
+        std::cerr << "CTRL - This controller is driven by a SyncLoop; it must not also run "
+                     "its own thread. Ignoring run_ctrl_thread()."
+                  << std::endl;
+        return;
+    }
     if (!pre_thread_checks())
     {
         std::cerr << "CTRL - Realtime loop start check failed." << std::endl;
@@ -44,20 +86,9 @@ void Controller::run_ctrl_thread(bool rt_enable, size_t stack_size, size_t prefa
     bool ok = rt_loop_.start(
         [this](int i, double dt)
         {
-            if (ctrl_logger_)
-                ctrl_logger_->log_cycle_start();
-            read_measurement();
-            if (ctrl_enabled_)
-            {
-                u_.assign(nu_, 0.0);
-                compute_control();
-                apply_feedforward();
-                map_control();
-                apply_control();
-            }
-            if (ctrl_logger_)
-                ctrl_logger_->log_compute_end();
-            log(i);
+            ctrl_sense(i);
+            ctrl_compute(i);
+            ctrl_actuate(i);
         },
         80,
         rt_enable,

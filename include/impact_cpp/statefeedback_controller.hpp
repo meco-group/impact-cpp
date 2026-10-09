@@ -26,9 +26,12 @@ public:
     void set_state_bounds(std::vector<double> x_lb, std::vector<double> x_ub);
     void set_deadzone(std::vector<double> x_dz_lb, std::vector<double> x_dz_ub, ConditionMode deadzone_condition_mode);
 
-    void run_ctrl_thread(bool rt_enable = false,
-                         size_t stack_size = 0,
-                         size_t prefault_bytes = 0) override;
+    // The cycle is customised through the phase hooks, not by reimplementing
+    // run_ctrl_thread(): that keeps a single copy of the sequencing and lets
+    // these controllers be driven by a SyncLoop as well as by their own thread.
+    void ctrl_sense(int k) override;
+    void ctrl_compute(int k) override;
+    void ctrl_actuate(int k) override;
 
 protected:
     ConditionMode deadzone_condition_mode_;

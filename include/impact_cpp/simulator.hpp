@@ -39,7 +39,24 @@ public:
                         size_t prefault_bytes = 0);
     void stop();
 
+    // ---- Simulation step, split for synchronous execution ---------------
+    // sim_acquire() publishes y(k) = h(x(k)); sim_dispatch() consumes u(k)
+    // and advances the state to x(k+1). A SyncLoop brackets the controllers
+    // with them, which reproduces the textbook discrete loop exactly:
+    //
+    //     y(k) = h(x(k));  u(k) = K(y(k));  x(k+1) = f(x(k), u(k))
+    //
+    // Unlike run_sim_thread() this introduces no sampling delay of its own,
+    // so a synchronous simulation is the clean reference to compare an
+    // asynchronous run against.
+    void sim_acquire(int k);
+    void sim_dispatch(int k);
+
+    void set_loop_attached(bool attached) { loop_attached_ = attached; }
+    bool loop_attached() const { return loop_attached_; }
+
 private:
+    bool loop_attached_ = false;
     SharedVector &control_sv_;
     SharedVector &measurement_sv_;
     SharedVector &disturbance_sv_;

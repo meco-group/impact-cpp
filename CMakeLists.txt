@@ -23,6 +23,7 @@ add_library(impact_cpp
     src/state_estimator.cpp
     src/simulator.cpp
     src/io_base.cpp
+    src/sync_loop.cpp
     src/realtime_loop.cpp
     src/shared_vector.cpp
     src/utils.cpp

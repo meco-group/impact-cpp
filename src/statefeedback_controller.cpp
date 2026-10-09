@@ -131,50 +131,52 @@ void StateFeedbackController::check_states()
         this->enable();
 }
 
-void StateFeedbackController::run_ctrl_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
+/*
+Same cycle as before, expressed as phase overrides instead of a second copy of
+run_ctrl_thread(). The state estimate and the bounds/deadzone checks belong to
+the sense phase: they only consume the fresh measurement, and check_states()
+may disable the controller before this tick computes anything.
+*/
+void StateFeedbackController::ctrl_sense(int k)
 {
-    std::cout << "CTRL - Start control thread." << std::endl;
-    if (!pre_thread_checks())
+    Controller::ctrl_sense(k);
+    update_state_estimate();
+    check_states();
+}
+
+void StateFeedbackController::ctrl_compute(int)
+{
+    if (ctrl_enabled_)
     {
-        std::cerr << "CTRL - Realtime loop start check failed." << std::endl;
-        return;
-    }
-
-    bool ok = rt_loop_.start(
-        [this](int i, double dt)
+        u_.assign(nu_, 0.0);
+        compute_ok_ = compute_control();
+        if (compute_ok_)
         {
-            if (ctrl_logger_)
-                ctrl_logger_->log_cycle_start();
-            read_measurement();
-            update_state_estimate();
-            check_states();
-            if (ctrl_enabled_)
-            {
-                u_.assign(nu_, 0.0);
-                if (compute_control())
-                {
-                    apply_feedforward();
-                    map_control();
-                    apply_control();
-                }
-                else
-                {
-                    std::cerr << "CTRL - Control computation failed at iteration " << i << std::endl;
-                    apply_emergency_control();
-                }
-            }
-            if (ctrl_logger_)
-                ctrl_logger_->log_compute_end();
-            log(i);
-        },
-        80,
-        rt_enable,
-        RealtimeLoop::pick_rt_cpu(),
-        stack_size,
-        prefault_bytes);
+            apply_feedforward();
+            map_control();
+        }
+        // On failure u_cmd_ is deliberately left untouched: ctrl_actuate()
+        // overwrites it with the emergency control.
+    }
+}
 
-    if (!ok)
-        std::cerr << "CTRL - Failed to start realtime loop!" << std::endl;
+void StateFeedbackController::ctrl_actuate(int i)
+{
+    if (ctrl_enabled_)
+    {
+        if (compute_ok_)
+        {
+            apply_control();
+        }
+        else
+        {
+            std::cerr << "CTRL - Control computation failed at iteration " << i << std::endl;
+            apply_emergency_control();
+        }
+    }
+    if (ctrl_logger_)
+        ctrl_logger_->log_compute_end();
+    log(i);
 }
 
 void StateFeedbackController::update_state_estimate()

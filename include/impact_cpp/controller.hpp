@@ -32,9 +32,39 @@ public:
                                  size_t prefault_bytes = 0);
     void stop();
 
+    // ---- Control cycle, split into phases -------------------------------
+    // These three, called back to back, *are* the control cycle.
+    // run_ctrl_thread() calls them on this controller's own thread; a
+    // SyncLoop calls each phase across every participant in lockstep, so
+    // that all controllers read their measurements together, then all
+    // compute, then all write their controls.
+    //
+    // Subclasses customise the cycle by overriding these rather than by
+    // reimplementing run_ctrl_thread() -- an override of run_ctrl_thread()
+    // would work asynchronously but could not be driven by a SyncLoop.
+    //
+    // Deliberately prefixed: these are virtual on a widely subclassed base,
+    // and plain names like compute() would silently capture an unrelated
+    // same-signature member in some downstream controller.
+    virtual void ctrl_sense(int k);
+    virtual void ctrl_compute(int k);
+    virtual void ctrl_actuate(int k);
+
+    /// Zero the control and write it out immediately. Public so an executor
+    /// can bring the plant to a safe state while shutting down.
+    void zero_control() { apply_zero_control(); }
+
+    /// Set by SyncLoop::add(). A controller driven by a loop must not also
+    /// start a thread of its own.
+    void set_loop_attached(bool attached) { loop_attached_ = attached; }
+    bool loop_attached() const { return loop_attached_; }
+
 protected:
     bool ctrl_enabled_;
     bool manual_mapping_enabled_;
+    bool loop_attached_ = false;
+    /// Return value of the last compute_control(), consumed by ctrl_actuate().
+    bool compute_ok_ = true;
     std::vector<std::function<double()>> control_mapping_;
 
     SharedVector &measurement_sv_;
