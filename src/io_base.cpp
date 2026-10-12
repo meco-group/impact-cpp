@@ -36,7 +36,7 @@ void IOBase::io_dispatch(int k)
     if (io_logger_)
     {
         io_logger_->log_write_control_end();
-        io_logger_->append_row(k);
+        io_logger_->append_row(k, u_, y_);
     }
 }
 
@@ -72,7 +72,7 @@ void IOBase::run_IO_thread(bool rt_enable, size_t stack_size, size_t prefault_by
             if (io_logger_)
             {
                 io_logger_->log_write_measurement_end();
-                io_logger_->append_row(i);
+                io_logger_->append_row(i, u_, y_);
             }
         },
         80, rt_enable, RealtimeLoop::pick_rt_cpu(),

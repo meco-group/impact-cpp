@@ -7,12 +7,7 @@
 #include <time.h>
 
 #include "cycle_logger.hpp"
-
-enum class LoggingMode
-{
-    LineByLine,
-    Batch
-};
+#include "logging_mode.hpp"
 
 class CtrlLogger : public CycleLogger
 {
