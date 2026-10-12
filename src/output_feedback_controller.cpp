@@ -1,5 +1,6 @@
 #include "output_feedback_controller.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -62,6 +63,14 @@ OutputFeedbackController::OutputFeedbackController(
 
 bool OutputFeedbackController::compute_control()
 {
+    // Consumed here rather than in request_reset() so that the control thread
+    // is the only writer of the state -- see request_reset().
+    if (reset_requested_.exchange(false, std::memory_order_acq_rel))
+    {
+        x_eigen_.setZero();
+        std::fill(x_.begin(), x_.end(), 0.0);
+    }
+
     // Only the leading ny_ctrl_ channels of y_ (the full measurement vector, which may
     // carry extra logging-only channels) feed the control law.
     y_eigen_ = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_ctrl_);
