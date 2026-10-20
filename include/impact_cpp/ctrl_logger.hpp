@@ -68,11 +68,14 @@ private:
     size_t head_ = 0;
     bool overrun_ = false;
     std::vector<double> buffer_;
-    struct timespec start_time_;
 
-    // Cycle timing (absolute CLOCK_REALTIME seconds)
+    // Cycle timing, in seconds on CLOCK_MONOTONIC -- see ctrl_logger.cpp
     double t_cycle_start_sec_ = 0.0;
     double t_compute_end_sec_ = 0.0;
+
+    /// CLOCK_REALTIME at construction, written to the header so the
+    /// monotonic stamps can be put back on a calendar when that is wanted.
+    double t0_realtime_sec_ = 0.0;
 
     std::string current_timestamp() const;
     void write_header(std::ofstream &f) const;

@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <ctime>
+
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -124,8 +126,18 @@ TEST(IOLogger, SignalColumnsNamedAndValuesRoundTrip)
     EXPECT_DOUBLE_EQ(std::stod(csv.rows[0][3]), -2.5);
     EXPECT_DOUBLE_EQ(std::stod(csv.rows[0][4]), 10.0);
     EXPECT_DOUBLE_EQ(std::stod(csv.rows[0][6]), 30.0);
-    // The cycle stamp must be a real absolute CLOCK_REALTIME, not a zero.
-    EXPECT_GT(std::stod(csv.rows[0][1]), 1.7e9);
+    // The cycle stamp must be a real reading of the clock, not a zero. It is
+    // CLOCK_MONOTONIC, so it counts from an arbitrary origin -- seconds since
+    // boot, in practice -- and the epoch-shaped bound this used to assert
+    // would now be a test of how long the machine had been up.
+    const double stamp = std::stod(csv.rows[0][1]);
+    EXPECT_GT(stamp, 0.0);
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    const double mono_now =
+        static_cast<double>(now.tv_sec) + static_cast<double>(now.tv_nsec) * 1e-9;
+    EXPECT_LE(stamp, mono_now);
+    EXPECT_GT(stamp, mono_now - 60.0);
 }
 
 // Turning the detailed timing off must leave the checkpoints unread, not just

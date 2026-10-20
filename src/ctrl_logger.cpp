@@ -60,8 +60,10 @@ void CtrlLogger::init(
     std::cout << "Logging to file: " << filename_
               << " [" << (mode_ == LoggingMode::Batch ? "Batch" : "LineByLine") << "]"
               << std::endl;
-    start_time_ = {};
-    clock_gettime(CLOCK_MONOTONIC, &start_time_);
+    struct timespec wall;
+    clock_gettime(CLOCK_REALTIME, &wall);
+    t0_realtime_sec_ = static_cast<double>(wall.tv_sec) +
+                       static_cast<double>(wall.tv_nsec) * 1e-9;
 }
 
 CtrlLogger::~CtrlLogger()
@@ -77,12 +79,29 @@ void CtrlLogger::enable(bool enable)
     enabled_ = enable;
 }
 
+// Cycle stamps come from CLOCK_MONOTONIC, not CLOCK_REALTIME.
+//
+// The loops are paced on CLOCK_MONOTONIC already -- realtime_loop sleeps with
+// clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME) against absolute deadlines
+// -- so stamping the log from the same clock is what makes a logged interval
+// mean the same thing as the interval the loop actually kept.
+//
+// CLOCK_REALTIME can be stepped by time sync while a run is in progress, and
+// then the column is not merely imprecise, it is unordered: measured on a
+// WSL2 host, fourteen backward steps of ~0.35 s over a four-minute run, a
+// total of 5 s lost against a loop whose cadence never left 10.000 ms. Any
+// analysis differencing that column -- every plot of these logs does -- reads
+// the clock correction as if the machine had done something.
+//
+// The wall-clock instant the run began is kept in the header (t0_realtime)
+// and in the file name, which is all that is wanted of a calendar here:
+// elapsed time is what the rows are for, and dates are for finding the run.
 void CtrlLogger::log_cycle_start()
 {
     if (!enabled_)
         return;
     struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     t_cycle_start_sec_ = static_cast<double>(ts.tv_sec) +
                          static_cast<double>(ts.tv_nsec) * 1e-9;
 }
@@ -92,7 +111,7 @@ void CtrlLogger::log_compute_end()
     if (!enabled_)
         return;
     struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     t_compute_end_sec_ = static_cast<double>(ts.tv_sec) +
                          static_cast<double>(ts.tv_nsec) * 1e-9;
 }
@@ -223,7 +242,9 @@ void CtrlLogger::write_header(std::ofstream &f) const
     f << "# nx_current=" << nx_current_
       << ",ny_current=" << ny_current_
       << ",nu_current=" << nu_current_
-      << ",dt=" << dt_;
+      << ",dt=" << dt_
+      << std::fixed << std::setprecision(9)
+      << ",t0_realtime=" << t0_realtime_sec_ << std::defaultfloat;
 
     for (const auto &[key, value] : metadata_)
         f << "," << key << "=" << value;

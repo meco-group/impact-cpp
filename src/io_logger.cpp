@@ -84,10 +84,12 @@ void IOLogger::enable(bool enable)
     enabled_ = enable;
 }
 
+// CLOCK_MONOTONIC, for the reasons set out at the top of ctrl_logger.cpp:
+// the loops are paced on it, and it cannot be stepped backwards mid-run.
 double IOLogger::now_sec()
 {
     struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_nsec) * 1e-9;
 }
 
@@ -281,7 +283,7 @@ void IOLogger::write_header(std::ofstream &f) const
       << ",nu=" << nu_
       << ",ny=" << ny_
       << ",timing=" << (include_timing_ ? 1 : 0)
-      << ",t=absolute_CLOCK_REALTIME_seconds";
+      << ",t=CLOCK_MONOTONIC_seconds";
     for (const auto &[key, value] : metadata_)
         f << "," << key << "=" << value;
     f << "\n";
