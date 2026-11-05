@@ -24,6 +24,9 @@ public:
 
     void set_control_mapping(std::vector<std::function<double()>> control_mapping);
 
+    void set_saturation_limits(double lower, double upper);
+    void set_saturation_limits(std::vector<double> lower, std::vector<double> upper);
+
     void enable() { ctrl_enabled_ = true; }
     void disable() { ctrl_enabled_ = false; }
     void set_feedforward(SharedVector &u_ff_sv);
@@ -77,6 +80,8 @@ protected:
     std::vector<double> y_;
     std::vector<double> u_;     // model control input
     std::vector<double> u_cmd_; // control input applied to hardware (can be mapped)
+    std::vector<double> u_min_; // saturation limits on u_, -inf/+inf unless set
+    std::vector<double> u_max_;
 
     SharedVector *u_ff_sv_ptr_ = nullptr;
     std::vector<double> u_ff_;
@@ -87,6 +92,9 @@ protected:
     CycleLogger *ctrl_logger_ = nullptr;
 
     bool pre_thread_checks();
+    /// Clamp u_ to the limits. Part of the control cycle, between the
+    /// feedforward and the mapping; a no-op while the limits are infinite.
+    virtual void saturate_control();
     void map_control();
 
     virtual void read_measurement();

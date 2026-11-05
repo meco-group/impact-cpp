@@ -1,6 +1,8 @@
 #include "controller.hpp"
 #include "ctrl_logger.hpp"
 
+#include <algorithm>
+#include <cassert>
 #include <iostream>
 #include <limits>
 #include <vector>
@@ -21,6 +23,8 @@ Controller::Controller(SharedVector &measurement_sv,
       y_(ny_, 0.0),
       u_(nu_, 0.0),
       u_cmd_(nu_cmd_, 0.0),
+      u_min_(nu_, -std::numeric_limits<double>::infinity()),
+      u_max_(nu_, std::numeric_limits<double>::infinity()),
       u_ff_(nu_, 0.0)
 {
 }
@@ -31,6 +35,46 @@ void Controller::set_control_mapping(std::vector<std::function<double()>> contro
 
     control_mapping_ = std::move(control_mapping);
     manual_mapping_enabled_ = true;
+}
+
+/*
+Saturation limits. Given as a pair of numbers they apply to every control
+input; given as vectors they are per input, which is what a plant with
+differently sized actuators needs. Either way the limits are stored and the
+clamping happens in the control cycle, so a limit can be set before the
+thread starts or changed while it runs.
+*/
+void Controller::set_saturation_limits(double lower, double upper)
+{
+    set_saturation_limits(std::vector<double>(nu_, lower), std::vector<double>(nu_, upper));
+}
+
+void Controller::set_saturation_limits(std::vector<double> lower, std::vector<double> upper)
+{
+    assert(lower.size() == nu_ && upper.size() == nu_ &&
+           "saturation limits must hold one entry per control input (nu).");
+    for (size_t i = 0; i < nu_; ++i)
+    {
+        assert(lower[i] <= upper[i] && "saturation lower limit is above the upper limit.");
+    }
+    u_min_ = std::move(lower);
+    u_max_ = std::move(upper);
+}
+
+/*
+Part of the control cycle, after the control law and the feedforward and
+before the mapping. With the default infinite limits this changes nothing,
+which is why it can sit in the cycle unconditionally.
+
+NaN passes through: std::clamp cannot order it, and a controller producing
+NaN has a problem saturation would only hide.
+*/
+void Controller::saturate_control()
+{
+    for (size_t i = 0; i < nu_; ++i)
+    {
+        u_[i] = std::clamp(u_[i], u_min_[i], u_max_[i]);
+    }
 }
 
 /*
@@ -55,6 +99,7 @@ void Controller::ctrl_compute(int)
         // that care (StateFeedbackController) act on it in ctrl_actuate().
         compute_ok_ = compute_control();
         apply_feedforward();
+        saturate_control();
         map_control();
     }
 }

@@ -12,6 +12,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -224,4 +226,56 @@ TEST(ControllerPhases, DeadzoneEntryInSensePhaseSuppressesTheRestOfTheTick)
     EXPECT_FALSE(c.is_enabled());
     const std::vector<std::string> expected{"read_measurement", "update_state_estimate", "log"};
     EXPECT_EQ(trace, expected);
+}
+
+// Saturation sits in the compute phase, between the feedforward and the
+// control mapping, and is a no-op until limits are given. These pin down both
+// halves of that: what a controller that was never told about limits does, and
+// what the limits do to the value that reaches the bus.
+TEST(ControllerPhases, ControlIsUnsaturatedByDefault)
+{
+    std::vector<std::string> trace;
+    SharedVector meas{0.0}, ctrl{0.0};
+    ProbeController c(meas, ctrl, 1e6, trace);
+    c.control_value = 1e9;
+
+    c.cycle(0);
+
+    EXPECT_DOUBLE_EQ(ctrl.read()[0], 1e9);
+}
+
+TEST(ControllerPhases, SaturationLimitsClampWhatReachesTheBus)
+{
+    std::vector<std::string> trace;
+    SharedVector meas{0.0}, ctrl{0.0};
+    ProbeController c(meas, ctrl, 1e6, trace);
+    c.set_saturation_limits(-2.5, 2.5);
+
+    c.control_value = 7.0;
+    c.cycle(0);
+    EXPECT_DOUBLE_EQ(ctrl.read()[0], 2.5);
+
+    c.control_value = -7.0;
+    c.cycle(1);
+    EXPECT_DOUBLE_EQ(ctrl.read()[0], -2.5);
+
+    // Inside the limits nothing is touched.
+    c.control_value = 1.25;
+    c.cycle(2);
+    EXPECT_DOUBLE_EQ(ctrl.read()[0], 1.25);
+}
+
+// A NaN is not an out-of-range value, and clamping cannot order it. It is left
+// alone deliberately: saturation would hide a controller that has diverged.
+TEST(ControllerPhases, SaturationLeavesNaNAlone)
+{
+    std::vector<std::string> trace;
+    SharedVector meas{0.0}, ctrl{0.0};
+    ProbeController c(meas, ctrl, 1e6, trace);
+    c.set_saturation_limits(-2.5, 2.5);
+
+    c.control_value = std::numeric_limits<double>::quiet_NaN();
+    c.cycle(0);
+
+    EXPECT_TRUE(std::isnan(ctrl.read()[0]));
 }

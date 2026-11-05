@@ -153,6 +153,7 @@ void StateFeedbackController::ctrl_compute(int)
         if (compute_ok_)
         {
             apply_feedforward();
+            saturate_control();
             map_control();
         }
         // On failure u_cmd_ is deliberately left untouched: ctrl_actuate()
