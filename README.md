@@ -4,6 +4,11 @@
 
 Closed-loop C++ simulation and deployment of Impact MPC controller with realtime loops in Linux RT kernel.
 
+## Introduction
+ImpaC++t takes an MPC problem specified in [Impact](https://github.com/meco-group/impact) and puts it in a real-time closed loop, in simulation and on hardware, with as little glue code as possible. The Impact-generated artifact (the `.so` library) is loaded at runtime by `ImpactMPC`, which handles solver calls, parameter setting and hot/cold starting. Around it, the library provides the pieces a deployed controller needs: a `Controller` base with its own real-time thread and saturation handling, an `IOBase` to implement against your hardware (EtherCAT, DAQ, ...), a `Simulator` to swap in for that hardware, `SharedVector` for lock-free exchange between loops, and loggers that record what each loop actually saw and when. Going from simulation to deployment is replacing the simulator with your IO class.
+
+Beyond MPC, the same loop infrastructure is reused for the controllers you want to compare against: LTI state feedback, output feedback with prefilters and repetitive control, state estimators and disturbance observers (Luenberger, Q-filter, learned NL-LFR). Neural-network controllers and simulators are supported through ONNX Runtime and LibTorch, so learned models run in the same real-time loop, on the same clock, logged the same way as their classical counterparts.
+
 ## Real-time Linux: PREEMPT_RT kernel
 Not required to run the example. When running in a non-preempt_rt kernel, realtime scheduling is unavailable.  
 [Instructions to instal realtime kernel (ubuntu-realtime).](https://ubuntu.com/blog/enable-real-time-ubuntu) TL;DR:
