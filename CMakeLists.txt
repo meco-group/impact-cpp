@@ -4,8 +4,8 @@ project(impact_cpp VERSION 1.0 LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)
 
-option(BUILD_WITH_TORCH "Enable building with Torch" ON)
-option(BUILD_WITH_ONNX "Enable building with ONNX Runtime" ON)
+option(BUILD_WITH_TORCH "Enable building with Torch" OFF)
+option(BUILD_WITH_ONNX "Enable building with ONNX Runtime" OFF)
 
 
 # --------------------------------

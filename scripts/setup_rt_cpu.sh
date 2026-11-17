@@ -20,10 +20,12 @@
 # override. For a stronger guarantee, additionally steer
 # /proc/irq/*/smp_affinity_list at runtime after boot.
 #
-# Note: idle=poll also disables P-state/turbo transitions from idle, but
-# does not by itself pin a fixed frequency. After rebooting, run
-# set_cpu_performance.sh to pin the isolated cores' cpufreq governor to
-# "performance" (a runtime setting, so it must be reapplied after every boot).
+# Note: idle=poll does not request or pin any frequency. It affects clocks
+# only indirectly: cores spinning instead of idling consume the package
+# power/thermal budget that turbo boost needs, so achievable turbo bins can
+# be lower. Frequency selection is the cpufreq governor's job: after
+# rebooting, run set_cpu_performance.sh to pin the isolated cores' governor
+# to "performance" (a runtime setting, so reapply it after every boot).
 #
 # Usage: ./setup_rt_cpu.sh [--count N] [--no-idle-poll] [--release-cpus]
 #   --count N       number of cores to isolate (default: 2)

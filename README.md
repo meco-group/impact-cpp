@@ -40,6 +40,12 @@ cd build
 cmake ..
 make -j
 ```
+This builds the core library, which depends only on CasADi, Eigen 3 and pthreads. The neural network controllers and simulators are opt-in, as they pull in heavy third-party runtimes:
+```bash
+cmake .. -DBUILD_WITH_TORCH=ON   # TorchNNController, Torch*Simulator (requires LibTorch)
+cmake .. -DBUILD_WITH_ONNX=ON    # OnnxNNController, Onnx*Simulator, NllfrOnnxDOB
+```
+`BUILD_WITH_ONNX` expects an ONNX Runtime release directory; point `ONNXRUNTIME_ROOT` at it if it is not in the default location. Note that CMake caches these options, so switching them on or off in an existing build directory requires passing the flag again (or deleting `CMakeCache.txt`).
 
 Realtime scheduling (`SCHED_FIFO`) is selected at runtime with the `--enable-rt` flag:
 ```bash
@@ -112,26 +118,51 @@ Include the headers as
 `scripts/` provides utilities to manage kernel and cpu settings for (potential) speedup and/or realtime loop jitter reduction. 
 
 ### Kernel settings
-Run 
+Run
+```bash
+./scripts/setup_rt_cpu.sh            # isolate 2 cores (default)
+./scripts/setup_rt_cpu.sh --count 4  # isolate 4 cores
+./scripts/setup_rt_cpu.sh --no-idle-poll  # isolate, but keep CPU idle states enabled
 ```
-./scripts/setup_rt_cpu.sh
-````
-to isolate cpu cores to which realtime loops are (automatically) pinned. By default settings are applied to 2 cpu cores (for a simple setup: one control loop thread and one I/O or simulator loop thread), pass a higher number to include more cores). Settings managed by this script are:
-- `isolcpus`
-- `nohz_full`
-- `rcu_nocbs`
-- `irqaffinity`
-- `idle` - ! tradeoff: `idle=poll` reduces jitter, but potentially locks the core to a lower clock frequency, which reduces the best-case computation time.
-! These settings require rebooting before becoming active.   
+to isolate cpu cores to which realtime loops are (automatically) pinned. By default settings are applied to 2 cpu cores (for a simple setup: one control loop thread and one I/O or simulator loop thread), pass a higher number to include more cores. The script appends the following kernel command-line parameters to `/etc/default/grub` and regenerates the bootloader configuration. All of them target the same set of isolated cores (the last `N` cpus), except `idle=poll`, which is system-wide.
+
+| Parameter | Effect |
+| --- | --- |
+| `isolcpus=<cpus>` | Removes the cpus from the general SMP scheduler, so no other task is scheduled on them. |
+| `nohz_full=<cpus>` | Stops the periodic scheduler tick on those cpus, removing a recurring source of interruptions. |
+| `rcu_nocbs=<cpus>` | Offloads RCU callback processing off those cpus onto the housekeeping cores. |
+| `irqaffinity=<cpus>` | Sets the *default* IRQ affinity to the remaining (non-isolated) housekeeping cpus, steering interrupts away from the isolated cores. |
+| `idle=poll` | Disables CPU idle states (C-states): cores spin instead of sleeping, eliminating wake-from-idle exit latency at the cost of power draw and heat. Skip it with `--no-idle-poll`. |
+
+! `irqaffinity=` only sets the mask used at boot. Some drivers reassign their own IRQ affinity later at probe time, which this does not override. For a stronger guarantee, additionally steer `/proc/irq/*/smp_affinity_list` at runtime after boot.
+
+! `idle=poll` is a tradeoff: it removes wake-from-idle latency, but the isolated cores then spin at full load whenever they have no work. That constant power draw eats into the package power and thermal budget that turbo boost needs to clock above base frequency (deep turbo bins generally assume the other cores are idle), so peak frequencies can end up lower than on an otherwise idle machine, increasing the best-case computation time. Note that `idle=poll` does not request or pin a frequency itself - that is the cpufreq governor's job, see below.
+
+! These settings require rebooting before becoming active. Check that they are active on the running kernel with
+```bash
+./scripts/verify_rt_cpu.sh
+```
 Release the cpu cores (undo the effect of the settings) with
-```
+```bash
 ./scripts/setup_rt_cpu.sh --release-cpus
 ```
 and reboot.
 
 ### CPU core performance setting
-`./scripts/set_cpu_performance.sh` enables performance mode on isolated cores (or all cores is none are isolated). Effect is limited when `idle=poll` is set.  
-! This settings is set at runtime, and is undone by rebooting.
+This is the setting that actually controls the clock. The `performance` governor requests the maximum frequency at all times instead of scaling it with load, so a loop waking up after an idle period does not have to wait for the frequency to ramp up. Apply it to the isolated cores (or to all cores if none are isolated) with:
+```bash
+./scripts/set_cpu_performance.sh
+./scripts/set_cpu_performance.sh --restore   # back to a dynamic governor
+```
+! This is a runtime sysfs setting, not a boot parameter: it resets to the distro default on every reboot and must be reapplied after each boot (e.g. from a login script or `cron @reboot`).
+
+! The governor sets the requested frequency, it does not disable turbo, and it cannot recover the turbo headroom that `idle=poll` consumes - which is why its effect is limited when `idle=poll` is set.
+
+**Further reading (Linux kernel documentation)**
+- [Idle States Control Via Kernel Command Line](https://www.kernel.org/doc/html/latest/admin-guide/pm/cpuidle.html#idle-states-control-via-kernel-command-line) - what `idle=poll` does, and why "on Intel hardware it effectively prevents CPUs from using P-states [...] that require any number of CPUs in a package to be idle, so it very well may hurt single-thread computations performance".
+- [CPU Performance Scaling: the `performance` governor](https://www.kernel.org/doc/html/latest/admin-guide/pm/cpufreq.html#performance) - "causes the highest frequency, within the `scaling_max_freq` policy limit, to be requested for that policy".
+- [`intel_pstate`: Turbo P-states Support](https://www.kernel.org/doc/html/latest/admin-guide/pm/intel_pstate.html#turbo-p-states-support) - turbo P-states "are not sustainable", as power distribution and the thermal envelope within the package change.
+- [The kernel's command-line parameters](https://www.kernel.org/doc/html/latest/admin-guide/kernel-parameters.html) - reference for `isolcpus`, `nohz_full`, `rcu_nocbs`, `irqaffinity` and `idle`.
 
 ### Memory locking, stack sizing, and prefaulting
 In real-time systems, code must run without unexpected delays. One common source of delay is a **page fault**—when the operating system pauses your program to fetch memory from storage or assign physical RAM. To guarantee zero page faults inside real-time loops:
