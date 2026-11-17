@@ -42,7 +42,7 @@ LTIStateFeedback::LTIStateFeedback(
     if (metadata.empty())
         metadata = {{"K", vector_to_string(K_)}};
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, 0, logging_mode, log_max_duration_s);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, 0, "" /*log_directory*/, logging_mode, log_max_duration_s);
     ctrl_logger_ = &logger_;
 }
 

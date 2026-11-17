@@ -84,7 +84,7 @@ void MPCLogger::log_cycle_start()
     if (!enabled_)
         return;
     struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     t_cycle_start_sec_ = static_cast<double>(ts.tv_sec) +
                          static_cast<double>(ts.tv_nsec) * 1e-9;
 }
@@ -94,7 +94,7 @@ void MPCLogger::log_compute_end()
     if (!enabled_)
         return;
     struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
+    clock_gettime(CLOCK_MONOTONIC, &ts);
     t_compute_end_sec_ = static_cast<double>(ts.tv_sec) +
                          static_cast<double>(ts.tv_nsec) * 1e-9;
 }

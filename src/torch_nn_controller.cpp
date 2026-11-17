@@ -67,7 +67,7 @@ TorchNnController::TorchNnController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, "" /*log_directory*/, logging_mode, log_max_duration_s);
     ctrl_logger_ = &logger_;
 }
 

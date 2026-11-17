@@ -81,9 +81,29 @@ void Simulator::init_discrete_system_dynamics(const SimulationModel &model)
     F = init_rk4(model.f, dt_sec_, model.nx, model.nu, model.nd);
 };
 
+void Simulator::sim_acquire(int)
+{
+    do_measurement();
+    measurement_sv_.write(y_);
+}
+
+void Simulator::sim_dispatch(int)
+{
+    read_control();
+    read_disturbance();
+    simulate_dynamics();
+}
+
 void Simulator::run_sim_thread(bool rt_enable, size_t stack_size, size_t prefault_bytes)
 {
     cout << "SIM - Start simulation thread." << endl;
+    if (loop_attached_)
+    {
+        cerr << "SIM - This simulator is driven by a SyncLoop; it must not also run its own "
+                "thread. Ignoring run_sim_thread()."
+             << endl;
+        return;
+    }
 
     bool rt_loop_running = rt_loop_.start(
         [this](int i, double dt)

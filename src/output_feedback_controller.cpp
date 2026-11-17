@@ -1,5 +1,6 @@
 #include "output_feedback_controller.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <vector>
 #include <string>
@@ -21,7 +22,8 @@ OutputFeedbackController::OutputFeedbackController(
     const std::string &log_prefix,
     const std::map<std::string, double> &extra_metadata,
     LoggingMode logging_mode,
-    double log_max_duration_s)
+    double log_max_duration_s,
+    const std::string &log_directory)
     : Controller(measurement_sv, control_sv, nu, sampling_time_ns),
       output_ref_sv_(output_ref_sv),
       Ad_(std::move(ssmatrices.Ad)),
@@ -54,12 +56,21 @@ OutputFeedbackController::OutputFeedbackController(
         metadata[key] = std::to_string(val);
     }
 
-    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, logging_mode, log_max_duration_s);
+    logger_.init(final_prefix, nx_, ny_, nu_, this->dt(), metadata, nu_, log_directory, logging_mode,
+                 log_max_duration_s);
     ctrl_logger_ = &logger_;
 }
 
 bool OutputFeedbackController::compute_control()
 {
+    // Consumed here rather than in request_reset() so that the control thread
+    // is the only writer of the state -- see request_reset().
+    if (reset_requested_.exchange(false, std::memory_order_acq_rel))
+    {
+        x_eigen_.setZero();
+        std::fill(x_.begin(), x_.end(), 0.0);
+    }
+
     // Only the leading ny_ctrl_ channels of y_ (the full measurement vector, which may
     // carry extra logging-only channels) feed the control law.
     y_eigen_ = Eigen::Map<Eigen::VectorXd>(y_.data(), ny_ctrl_);

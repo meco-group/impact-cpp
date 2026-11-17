@@ -7,12 +7,7 @@
 #include <time.h>
 
 #include "cycle_logger.hpp"
-
-enum class LoggingMode
-{
-    LineByLine,
-    Batch
-};
+#include "logging_mode.hpp"
 
 class CtrlLogger : public CycleLogger
 {
@@ -21,12 +16,17 @@ public:
     ~CtrlLogger();
     void enable(bool enable);
     bool enabled() const { return enabled_; }
+    // An empty log_directory preserves the default <current working directory>/log.
     void init(
         const std::string &base_name,
         size_t nx, size_t ny, size_t nu,
         double dt,
         const std::map<std::string, std::string> &metadata = {},
         size_t nu_ff = 0,
+        // Ahead of mode/max_duration_s: callers that pass a directory
+        // generally do not care about the buffering strategy, and this is the
+        // position they already use.
+        const std::string &log_directory = "",
         LoggingMode mode = LoggingMode::LineByLine,
         double max_duration_s = 120.0);
     /// Record the start-of-cycle timestamp (absolute CLOCK_REALTIME).
@@ -68,11 +68,14 @@ private:
     size_t head_ = 0;
     bool overrun_ = false;
     std::vector<double> buffer_;
-    struct timespec start_time_;
 
-    // Cycle timing (absolute CLOCK_REALTIME seconds)
+    // Cycle timing, in seconds on CLOCK_MONOTONIC -- see ctrl_logger.cpp
     double t_cycle_start_sec_ = 0.0;
     double t_compute_end_sec_ = 0.0;
+
+    /// CLOCK_REALTIME at construction, written to the header so the
+    /// monotonic stamps can be put back on a calendar when that is wanted.
+    double t0_realtime_sec_ = 0.0;
 
     std::string current_timestamp() const;
     void write_header(std::ofstream &f) const;

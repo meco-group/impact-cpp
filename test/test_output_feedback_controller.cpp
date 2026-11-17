@@ -151,3 +151,72 @@ TEST(OutputFeedbackController, MeasurementLargerThanControllerInputs_ExtraChanne
     // u = Dd*(yref - y) = 1*(0-1) + 1*(0-2) = -3, unaffected by the trailing channels
     EXPECT_DOUBLE_EQ(c.u()[0], -3.0);
 }
+
+// -------------------------------------------------------
+// request_reset(): the state goes back to zero before the next computation,
+// so that a controller which outlives a run does not carry what it
+// accumulated into the next one.
+// -------------------------------------------------------
+TEST(OutputFeedbackController, RequestReset_ClearsState)
+{
+    SharedVector meas{0.0}, ctrl{0.0}, yref{1.0};
+    TestOFB c(make_integrator_ss(), meas, ctrl, yref, 1, 1000000.0);
+
+    for (int k = 0; k < 5; ++k)
+        c.do_compute();
+    EXPECT_DOUBLE_EQ(c.get_state()[0], 5.0);
+
+    c.request_reset();
+    c.do_compute();
+    // The reset lands before the computation, which then integrates one step.
+    EXPECT_DOUBLE_EQ(c.get_state()[0], 1.0);
+}
+
+TEST(OutputFeedbackController, RequestReset_ControlMatchesAFreshController)
+{
+    // A = I with C != 0: the integrated state shows up directly in u, so a
+    // controller that was not reset answers differently from a fresh one.
+    StateSpaceMatrices ss;
+    ss.Ad = Eigen::MatrixXd::Identity(1, 1);
+    ss.Bd = Eigen::MatrixXd::Identity(1, 1);
+    ss.Cd = (Eigen::MatrixXd(1, 1) << 0.5).finished();
+    ss.Dd = (Eigen::MatrixXd(1, 1) << 2.0).finished();
+
+    SharedVector meas{0.0}, ctrl_a{0.0}, ctrl_b{0.0}, yref{1.0};
+    TestOFB wound_up(ss, meas, ctrl_a, yref, 1, 1000000.0);
+    TestOFB fresh(ss, meas, ctrl_b, yref, 1, 1000000.0);
+
+    for (int k = 0; k < 10; ++k)
+        wound_up.do_compute();
+    const double wound_u = wound_up.u()[0];
+
+    wound_up.request_reset();
+    wound_up.do_compute();
+    fresh.do_compute();
+
+    EXPECT_NE(wound_u, fresh.u()[0]); // the wind-up had an effect to begin with
+    EXPECT_DOUBLE_EQ(wound_up.u()[0], fresh.u()[0]);
+}
+
+TEST(OutputFeedbackController, RequestReset_IsOneShot)
+{
+    SharedVector meas{0.0}, ctrl{0.0}, yref{1.0};
+    TestOFB c(make_integrator_ss(), meas, ctrl, yref, 1, 1000000.0);
+
+    c.request_reset();
+    c.do_compute();
+    c.do_compute();
+    c.do_compute();
+    // Reset once, then three integration steps -- not a reset before each.
+    EXPECT_DOUBLE_EQ(c.get_state()[0], 3.0);
+}
+
+TEST(OutputFeedbackController, NoResetRequested_StateKeepsIntegrating)
+{
+    SharedVector meas{0.0}, ctrl{0.0}, yref{1.0};
+    TestOFB c(make_integrator_ss(), meas, ctrl, yref, 1, 1000000.0);
+
+    for (int k = 0; k < 4; ++k)
+        c.do_compute();
+    EXPECT_DOUBLE_EQ(c.get_state()[0], 4.0);
+}

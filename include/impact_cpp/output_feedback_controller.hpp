@@ -1,6 +1,8 @@
 #ifndef OUTPUT_FEEDBACK_CONTROLLER_HPP
 #define OUTPUT_FEEDBACK_CONTROLLER_HPP
 
+#include <atomic>
+
 #include <Eigen/Dense>
 
 #include "controller.hpp"
@@ -33,9 +35,36 @@ public:
                              const std::string &log_prefix = "",
                              const std::map<std::string, double> &extra_metadata = {},
                              LoggingMode logging_mode = LoggingMode::LineByLine,
-                             double log_max_duration_s = 120.0);
+                             double log_max_duration_s = 120.0,
+                             // Last, so the existing callers that pass
+                             // logging_mode/log_max_duration_s positionally
+                             // keep working.
+                             const std::string &log_directory = "");
 
     virtual ~OutputFeedbackController() = default;
+
+    /**
+     * @brief Ask for the controller state to be cleared before the next
+     *        computation: x goes back to zero, as if the controller had just
+     *        been constructed.
+     *
+     * For when the loop is restarted around a controller that outlives the
+     * restart -- a new run of an experiment, a new realization of an
+     * identification, a reference change large enough that the accumulated
+     * state is no longer meaningful. A controller with an integrating mode
+     * (A = I, no leak) otherwise carries everything it accumulated into
+     * whatever comes next, as a constant offset on the control rather than a
+     * transient that decays.
+     *
+     * The reset is *requested* here and performed by the control thread
+     * itself, at the top of its next computation. That keeps a single writer
+     * of the state: a controller running its own thread holds x there, and
+     * clearing it from the caller's thread would be a plain data race. So this
+     * is safe to call from any thread, and takes effect within one sampling
+     * period -- or, under a SyncLoop, in the compute phase of the tick it was
+     * requested in, provided the requester runs before the controller.
+     */
+    void request_reset() { reset_requested_.store(true, std::memory_order_release); }
 
 protected:
     bool compute_control() override;
@@ -59,6 +88,9 @@ protected:
     std::vector<double> yref_work_, xref_nan_; // pre-allocated log/compute workspace
 
     CtrlLogger logger_;
+
+private:
+    std::atomic<bool> reset_requested_{false};
 };
 
 #endif
