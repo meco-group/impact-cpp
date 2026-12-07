@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(impact_cpp VERSION 1.0 LANGUAGES C CXX)
+project(impact_cpp VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)
@@ -44,6 +44,15 @@ find_package(Eigen3 REQUIRED)
 
 
 # -----------------------------
+# GENERATED VERSION HEADER
+# -----------------------------
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/version.hpp.in
+    ${CMAKE_BINARY_DIR}/include/impact_cpp/version.hpp
+    @ONLY
+)
+
+# -----------------------------
 # CASADI
 # -----------------------------
 set(CASADI_INCLUDE_DIR /usr/local/include)
@@ -54,6 +63,8 @@ set(CASADI_LIBRARY /usr/local/lib/libcasadi.so)  # Specific path to CasADi libra
 target_include_directories(impact_cpp
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/impact_cpp>   # in-tree build
+        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/include/impact_cpp>            # generated version.hpp, in-tree
+        $<BUILD_INTERFACE:${CMAKE_BINARY_DIR}/include>                       # ... also as <impact_cpp/version.hpp>
         $<INSTALL_INTERFACE:include>                             # after install
     PRIVATE
         ${EIGEN3_INCLUDE_DIRS}
@@ -64,6 +75,15 @@ target_link_libraries(impact_cpp
     PUBLIC
         Eigen3::Eigen
         ${CASADI_LIBRARY}
+)
+
+# Stamp the library with the project version. These apply only to a shared
+# build (-DBUILD_SHARED_LIBS=ON); the default static build ignores them.
+# SOVERSION is the major number, so 0.x yields libimpact_cpp.so.0 -- 0.x makes
+# no ABI promise, and the minor bump is what signals a break.
+set_target_properties(impact_cpp PROPERTIES
+    VERSION   ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}
 )
 
 # -----------------------------
@@ -141,6 +161,10 @@ install(DIRECTORY include/
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
+install(FILES ${CMAKE_BINARY_DIR}/include/impact_cpp/version.hpp
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/impact_cpp
+)
+
 install(EXPORT impact_cpp-targets
     FILE impact_cpp-targets.cmake
     NAMESPACE ImpactCpp::     # namespace for imported target
@@ -158,8 +182,18 @@ configure_package_config_file(
     INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
 )
 
+# Without this file, find_package(impact_cpp 0.1.0) silently ignores the version
+# request. SameMinorVersion is the correct rule while below 1.0: in 0.x the
+# minor number carries breaking changes, so 0.2 must not satisfy a 0.1 request.
+write_basic_package_version_file(
+    ${CMAKE_BINARY_DIR}/impact_cpp-config-version.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMinorVersion
+)
+
 install(FILES
     ${CMAKE_BINARY_DIR}/impact_cpp-config.cmake
+    ${CMAKE_BINARY_DIR}/impact_cpp-config-version.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/impact_cpp
 )
 

@@ -90,15 +90,17 @@ make install
 
 Include ImpaC++t in your project using
 
-```txt
+```cmake
 # CMakeLists.txt of your project
 
 cmake_minimum_required(VERSION 3.10)
 project(MyProject)
 
-# Find the installed ImpaC++t package
-set(ImpactCpp_DIR "/usr/local/lib/cmake/impact_cpp")
-find_package(ImpactCpp REQUIRED)
+# Find the installed ImpaC++t package. The package name is impact_cpp (the
+# imported target it provides is namespaced ImpactCpp::). Requesting a version
+# is optional; while below 1.0, a differing minor version is rejected.
+set(impact_cpp_DIR "/usr/local/lib/cmake/impact_cpp")
+find_package(impact_cpp 0.1.0 REQUIRED)
 
 # Add your executable
 add_executable(my_app src/main.cpp)
@@ -111,6 +113,11 @@ Include the headers as
 ```cpp
 // .cpp / .hpp
 #include <impact_cpp/impact_mpc.hpp>
+```
+
+The installed version is available at compile time:
+```cpp
+#include <impact_cpp/version.hpp>   // IMPACT_CPP_VERSION, _MAJOR, _MINOR, _PATCH
 ```
 
 
