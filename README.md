@@ -174,9 +174,13 @@ In real-time systems, code must run without unexpected delays. One common source
 #### How to choose stack and prefault sizes
 1. **Measure Peak Stack Usage ($S_{\text{peak}}$):** Build with `-DBUILD_PROFILING=ON` and run `cmake --build build --target profile_stack` (which uses Valgrind Massif) to record the maximum stack memory your thread consumes. Recording is written to `build/massif_report.txt`.
 2. **Set Stack Size (`stack_size`):** Provide a comfortable safety cushion (e.g., double your measured peak, with a 64 KB minimum):
-   $$\text{stack\_size} = \max(64 \text{ KB}, \text{next\_power\_of\_two}(S_{\text{peak}} \times 2))$$
+   ```math
+   \text{stack\_size} = \max(64 \text{ KB}, \text{next\_power\_of\_two}(S_{\text{peak}} \times 2))
+   ```
 3. **Set Prefault Bytes (`prefault_bytes`):** Match your prefault allocation to your stack size so that all allocated stack pages are mapped up front:
-   $$\text{prefault\_bytes} = \text{stack\_size}$$
+   ```math
+   \text{prefault\_bytes} = \text{stack\_size}
+   ```
 
 *Example setup for a thread with a measured peak stack usage of $S_{\text{peak}} \approx 8 \text{ KB}$:*
 ```cpp
